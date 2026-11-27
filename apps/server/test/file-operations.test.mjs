@@ -53,6 +53,7 @@ async function buildApp(overrides = {}, extraRoots = []) {
   })
   return createApp(config, {
     sessionKey: randomBytes(32),
+    downloadLinkKey: randomBytes(32),
     sandbox: await Sandbox.create(config),
     isRequestLogEnabled: false,
   })

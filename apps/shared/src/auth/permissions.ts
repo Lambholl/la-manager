@@ -16,6 +16,8 @@ export type Operation =
   | 'manageTrash'
   /** 作废全部下载链接。 */
   | 'revokeDownloadLinks'
+  /** 用签名下载链接下载；是否允许只看链接的签名和有效期。 */
+  | 'useDownloadLink'
   /** 登录、登出、查看服务和登录状态。 */
   | 'session'
 
@@ -38,6 +40,7 @@ const PERMISSION_MATRIX: Readonly<Record<Operation, Readonly<Record<Identity, Ce
   write: { admin: 'all', visitor: 'none' },
   manageTrash: { admin: 'all', visitor: 'none' },
   revokeDownloadLinks: { admin: 'all', visitor: 'none' },
+  useDownloadLink: { admin: 'all', visitor: 'all' },
   session: { admin: 'all', visitor: 'all' },
 }
 

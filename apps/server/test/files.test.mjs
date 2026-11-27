@@ -38,6 +38,7 @@ async function buildApp(visitor = {}) {
   })
   return createApp(config, {
     sessionKey: randomBytes(32),
+    downloadLinkKey: randomBytes(32),
     sandbox: await Sandbox.create(config),
     clock: () => now,
     isRequestLogEnabled: false,

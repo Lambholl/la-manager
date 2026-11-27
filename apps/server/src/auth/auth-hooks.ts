@@ -19,6 +19,8 @@ declare module 'fastify' {
     /** 管理员的会话；访客为 null。 */
     session: Session | null
     clientIp: string
+    /** 连接的对端是可信代理，可以读取 X-Forwarded-* 请求头。 */
+    isFromTrustedProxy: boolean
   }
 }
 
@@ -71,6 +73,7 @@ export function registerAuth(app: FastifyInstance, dependencies: AuthDependencie
   app.decorateRequest('identity', 'visitor')
   app.decorateRequest('session', null)
   app.decorateRequest('clientIp', '')
+  app.decorateRequest('isFromTrustedProxy', false)
 
   app.addHook('onRoute', (route) => {
     if (route.config?.operation === undefined) {
@@ -80,6 +83,7 @@ export function registerAuth(app: FastifyInstance, dependencies: AuthDependencie
 
   app.addHook('onRequest', async (request, reply) => {
     const forwardedFor = request.headers['x-forwarded-for']
+    request.isFromTrustedProxy = clientIpResolver.isTrustedPeer(request.socket.remoteAddress)
     request.clientIp = clientIpResolver.resolve(
       request.socket.remoteAddress,
       Array.isArray(forwardedFor) ? forwardedFor.join(',') : forwardedFor,

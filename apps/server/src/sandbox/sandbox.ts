@@ -542,12 +542,13 @@ export class Sandbox {
   }
 
   /**
-   * 以只读方式打开解析过的文件。最后一级路径在解析之后被换成符号链接时打开失败。
+   * 以只读方式打开解析过的普通文件。最后一级路径在解析之后被换成符号链接时打开失败。
    *
    * @returns 文件句柄，由调用方关闭。
+   * @throws SandboxError NOT_A_FILE：不是普通文件。
    */
   async openForRead(file: ResolvedPath): Promise<FileHandle> {
-    return open(file.realPath, constants.O_RDONLY | constants.O_NOFOLLOW)
+    return this.#openRegularFile(file, constants.O_RDONLY)
   }
 
   /**

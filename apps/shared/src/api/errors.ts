@@ -34,6 +34,10 @@ export const errorCodeSchema = z.enum([
   'NOT_TEXT',
   // 保存时文件已在打开后被修改。
   'FILE_MODIFIED',
+  // 请求的字节范围超出文件大小。
+  'RANGE_NOT_SATISFIABLE',
+  // 下载链接签名不符、已过期或已作废。
+  'INVALID_DOWNLOAD_LINK',
   // 请求过于频繁；响应带 retryAfterSeconds。
   'RATE_LIMITED',
   // 用户名或密码错误。

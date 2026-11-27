@@ -56,6 +56,15 @@ export class ClientIpResolver {
     return client ?? 'unknown'
   }
 
+  /**
+   * 连接的对端是否为可信代理。
+   *
+   * @param remoteAddress 连接的对端地址；经 Unix socket 连接时为 undefined，视为可信代理。
+   */
+  isTrustedPeer(remoteAddress: string | undefined): boolean {
+    return remoteAddress === undefined || this.#isTrusted(normalizeAddress(remoteAddress))
+  }
+
   #isTrusted(address: string): boolean {
     if (isIPv4(address)) {
       return this.#trusted.check(address, 'ipv4')

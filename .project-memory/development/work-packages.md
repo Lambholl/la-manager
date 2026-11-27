@@ -2,7 +2,7 @@
 doc_type: work-packages
 status: active
 id_prefix: WP
-id_high_water: 7
+id_high_water: 9
 updated: 2026-11-27
 tags: [工作包]
 ---
@@ -15,5 +15,6 @@ tags: [工作包]
 
 | ID | 工作包 | 内容与完成标准 | 依赖 | 状态 |
 | --- | --- | --- | --- | --- |
-| WP-004 | 传输 | 上传、单文件下载（Range、`If-Range`、`Content-Disposition`）、公开直链、签名下载链接、打包下载、文件响应的安全头。完成标准：RFC 9110 的 Range 行为、RFC 6266 文件名、签名链接的篡改、过期和作废有长期测试 | 无 | planned |
+| WP-008 | 上传 | 流式上传文件和文件夹，同名时覆盖、跳过或重命名。完成标准：写入目标命中排除规则时拒绝；取消或中断后不留下不完整的目标文件；上传大小上限生效；有长期测试 | 无 | planned |
+| WP-009 | 打包下载 | 文件夹或多选条目流式打包下载，访客按 `visitor.allowArchive` 和 IP 限频。完成标准：跳过被排除的内容，内存不随总大小增长，有长期测试 | [Q-009](../requirements/open-questions.md)（打包格式） | planned |
 | WP-005 | 解压 | zip、tar、tar.gz 解压，条目越界检查和总量上限。完成标准：越界条目被拒绝、总量上限生效有长期测试 | 无 | planned |

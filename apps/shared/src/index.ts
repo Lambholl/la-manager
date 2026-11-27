@@ -1,3 +1,15 @@
+export {
+  DIRECT_LINK_PREFIX,
+  DOWNLOAD_LINKS_PATH,
+  DOWNLOAD_LINK_PREFIX,
+  DOWNLOAD_QUERY_PARAM,
+  REVOKE_DOWNLOAD_LINKS_PATH,
+  downloadLinksRequestSchema,
+  downloadLinksResponseSchema,
+  getDirectLinkPath,
+  getDownloadLinkPath,
+} from './api/downloads.ts'
+export type { DownloadLinksRequest, DownloadLinksResponse } from './api/downloads.ts'
 export { errorCodeSchema, errorResponseSchema } from './api/errors.ts'
 export type { ErrorCode, ErrorResponse } from './api/errors.ts'
 export {

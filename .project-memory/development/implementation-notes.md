@@ -34,3 +34,6 @@ tags: [实现]
 | 回收站的存储格式 | 每个根目录的 `.la-trash/`（权限 0700）下，每项是文件夹 `<删除时间毫秒>-<随机十六进制>/`，内含记录原路径和删除时间的 `info.json`，以及改名为 `item` 的被删除条目；记录缺失或损坏的项不列出，清空时一并删除 | 原名称可能就是 `info.json`；格式落在用户的根目录里，改格式时要能读旧的项 | `apps/server/src/sandbox/trash.ts` |
 | 删除前检查被排除的内容 | 递归检查文件夹里有没有 list 不会返回的条目，不进入符号链接；回收站里的项只按原路径检查 | 删除会销毁用户在界面上看不到的内容；回收站里内容的真实路径都在被排除的 `.la-trash/` 里 | `apps/server/src/sandbox/sandbox.ts` |
 | 覆盖前的检查 | 先确认被覆盖的条目不是源本身、不包含源，也不在被移动或复制的文件夹里，再删除它 | 删除之后再失败，被覆盖的条目已经进了回收站 | `apps/server/src/sandbox/sandbox.ts` 的 `assertCanReplace` |
+| 文件路由用通配参数并显式注册 HEAD | `/f/` 和 `/dl/` 用 `*` 通配参数自己拆分路径；`GET` 和 `HEAD` 用一个 `app.route` 注册 | Fastify 的命名参数受 `maxParamLength`（默认 100）限制，token 和深层路径会超出；自动生成的 HEAD 路由在没有响应体时把 `Content-Length` 改成 0 | `apps/server/src/routes/downloads.ts` |
+| 文件的 ETag | 强 ETag，由文件大小和修改时间（毫秒取整）的十六进制组成 | 不读文件内容就能算出；`If-Range` 只接受强 ETag | `apps/server/src/routes/file-response.ts` |
+| 签名密钥绑定密码哈希 | 实际签名用 HMAC(密钥文件, 密码哈希) 算出的密钥 | `passwd` 只改配置文件、不碰数据目录，改密码后重启服务，旧链接即失效 | `apps/server/src/auth/download-links.ts` |

@@ -2,7 +2,7 @@
 doc_type: test-cases
 status: active
 id_prefix: TC
-id_high_water: 20
+id_high_water: 23
 updated: 2026-11-27
 tags: [测试用例]
 ---
@@ -33,5 +33,8 @@ tags: [测试用例]
 | TC-018 | 回收站 | 还原 | `pnpm test`（`apps/server/test/trash.test.mjs`） | 系统临时目录里的合成根目录 | 还原回到原位；原文件夹不存在时逐级重建；原路径被占用时默认 409，`rename` 用编号名称，`overwrite` 把占用的条目移入回收站 | passed |
 | TC-019 | 回收站 | 彻底删除和清空 | `pnpm test`（`apps/server/test/trash.test.mjs`） | 系统临时目录里的合成根目录 | 彻底删除只删一项，清空删除全部；id 不是回收站格式（含 `..`）时 404 且回收站之外的文件不受影响；有一项按原路径含被排除内容时清空返回 409 且什么都不删 | passed |
 | TC-020 | 文件操作 | 覆盖 | `pnpm test`（`apps/server/test/file-operations.test.mjs`） | 系统临时目录里的合成根目录 | 移动时覆盖同名条目，被覆盖的条目进回收站；被覆盖的条目是源本身或包含源时 400；被覆盖的文件夹含被排除内容时 409，源和目标都不变 | passed |
+| TC-021 | 下载 | 直链 | `pnpm test`（`apps/server/test/downloads.test.mjs`） | 系统临时目录里的合成根目录 | 访客下载公开根目录的文件，响应带 ETag、Last-Modified、`nosniff` 和 `CSP: sandbox`；`filename` 和 `filename*` 符合 RFC 6266；HTML 总是附件；访客请求私有根目录或被排除的路径 404，管理员能下载私有根目录的文件；HEAD 只返回响应头 | passed |
+| TC-022 | 下载 | Range 和条件请求 | `pnpm test`（`apps/server/test/downloads.test.mjs`） | 系统临时目录里的合成根目录 | 单个范围、后缀范围、开放结尾和越界结尾返回 206；起点越界返回 416 和 `bytes */大小`；写法不对或多个范围返回完整文件；`If-Range` 与 ETag 或日期相同时按范围返回，不同或为弱 ETag 时返回完整文件；`If-None-Match` 返回 304 | passed |
+| TC-023 | 下载 | 签名下载链接 | `pnpm test`（`apps/server/test/downloads.test.mjs`） | 系统临时目录里的合成根目录 | 私有根目录生成签名链接，不登录可下载并续传；文件夹展开且跳过被排除的内容；公开根目录给直链，地址按 `publicUrl` 或可信代理的 `X-Forwarded-Proto` 拼出；签名被篡改或过期时 403；作废和改密码后旧链接 403、新链接可用；下载时重新检查排除规则；访客不能生成或作废 | passed |
 
 状态：`passed`、`partial`（已有证据但仍有场景未覆盖）、`failed`。

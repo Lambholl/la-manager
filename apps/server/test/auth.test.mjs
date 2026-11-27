@@ -56,6 +56,7 @@ function buildApp({ passwordHash = PASSWORD_HASH } = {}) {
   const config = parseConfig(passwordHash)
   const app = createApp(config, {
     sessionKey: SESSION_KEY,
+    downloadLinkKey: SESSION_KEY,
     sandbox: SANDBOX,
     clock: () => now,
     writeAuthLog: (line) => authLog.push(line),

@@ -1,10 +1,11 @@
 import { runPasswd } from './cli/passwd.ts'
 import { DEFAULT_CONFIG_PATH, ConfigError, loadConfig } from './config/load-config.ts'
-import { loadOrCreateKey } from './data-dir/keys.ts'
+import { loadOrCreateKey, writeKey } from './data-dir/keys.ts'
 import { createApp } from './app.ts'
 import { Sandbox } from './sandbox/sandbox.ts'
 
 const SESSION_KEY_FILE = 'session.key'
+const DOWNLOAD_LINK_KEY_FILE = 'download-link.key'
 
 const configPath = process.env['LA_MANAGER_CONFIG'] ?? DEFAULT_CONFIG_PATH
 const [command] = process.argv.slice(2)
@@ -35,8 +36,13 @@ try {
   console.error(`无法打开根目录：${error instanceof Error ? error.message : String(error)}`)
   process.exit(1)
 }
-const sessionKey = await loadOrCreateKey(config.server.dataDir, SESSION_KEY_FILE)
-const app = createApp(config, { sessionKey, sandbox })
+const { dataDir } = config.server
+const app = createApp(config, {
+  sessionKey: await loadOrCreateKey(dataDir, SESSION_KEY_FILE),
+  downloadLinkKey: await loadOrCreateKey(dataDir, DOWNLOAD_LINK_KEY_FILE),
+  saveDownloadLinkKey: (key) => writeKey(dataDir, DOWNLOAD_LINK_KEY_FILE, key),
+  sandbox,
+})
 const { listen } = config.server
 await app.listen(
   listen.kind === 'socket' ? { path: listen.path } : { host: listen.host, port: listen.port },

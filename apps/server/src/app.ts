@@ -1,12 +1,16 @@
+import { randomBytes } from 'node:crypto'
 import Fastify from 'fastify'
 import type { FastifyError, FastifyInstance } from 'fastify'
 import { HEALTH_PATH } from '@la-manager/shared'
 import type { ErrorResponse, HealthResponse } from '@la-manager/shared'
 import { registerAuth } from './auth/auth-hooks.ts'
+import { DownloadLinkSigner } from './auth/download-links.ts'
 import { LoginLimiter } from './auth/login-limiter.ts'
 import { SessionCodec } from './auth/session.ts'
 import type { Config } from './config/schema.ts'
+import { KEY_LENGTH } from './data-dir/keys.ts'
 import { HttpError, fromFileSystemError, fromSandboxError } from './http-error.ts'
+import { registerDownloadRoutes } from './routes/downloads.ts'
 import { registerFileOperationRoutes } from './routes/file-operations.ts'
 import { registerFileRoutes } from './routes/files.ts'
 import { registerSessionRoutes } from './routes/session.ts'
@@ -19,6 +23,10 @@ import type { Sandbox } from './sandbox/sandbox.ts'
 export interface AppOptions {
   /** 会话 cookie 的 32 字节密钥。 */
   readonly sessionKey: Buffer
+  /** 签名下载链接的 32 字节密钥。 */
+  readonly downloadLinkKey: Buffer
+  /** 作废全部下载链接时保存新生成的密钥；默认不保存，新密钥只在本进程内有效。 */
+  readonly saveDownloadLinkKey?: (key: Buffer) => Promise<void>
   /** 按同一份配置创建的路径沙箱。 */
   readonly sandbox: Sandbox
   /** 当前时间（Unix 毫秒时间戳）；默认 Date.now。 */
@@ -80,5 +88,17 @@ export function createApp(config: Config, options: AppOptions): FastifyInstance 
   registerFileOperationRoutes(app, { config, sandbox: options.sandbox, clock })
   registerTextRoutes(app, { config, sandbox: options.sandbox })
   registerTrashRoutes(app, { config, sandbox: options.sandbox, clock })
+  const saveDownloadLinkKey = options.saveDownloadLinkKey ?? (async () => {})
+  registerDownloadRoutes(app, {
+    config,
+    sandbox: options.sandbox,
+    clock,
+    signer: new DownloadLinkSigner(options.downloadLinkKey, config.auth.passwordHash),
+    rotateKey: async () => {
+      const key = randomBytes(KEY_LENGTH)
+      await saveDownloadLinkKey(key)
+      return key
+    },
+  })
   return app
 }
