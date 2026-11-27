@@ -33,7 +33,7 @@ accepted
 
 ## 决定
 
-1. 后端用 esbuild 打成单个文件，再用 `@yao-pkg/pkg` 打成内嵌 Node 的 linux-x64 可执行文件。内嵌 Node 的主版本选打包时上游仍在维护的 LTS（目标 Node 24），`@types/node` 跟随该主版本。
+1. 后端用 esbuild 打成单个文件，再用 `@yao-pkg/pkg` 打成内嵌 Node 的 linux-x64 可执行文件。内嵌 Node 的主版本选打包时上游仍在维护的 LTS，当前为 Node 24：`@yao-pkg/pkg-fetch` 3.6.8 提供 v24.22.3 的 linux-x64 基础二进制，已验证能下载并运行。`@types/node` 跟随该主版本。
 2. deb 包用 `dpkg-deb` 直接构建，包名 `la-manager`，只打 amd64。安装布局见[架构总览](../architecture/overview.md#安装布局)。
 3. `/etc/la-manager/config.toml` 登记为 conffile，升级不覆盖修改过的配置。
 4. 维护脚本：`postinst` 创建系统用户 `la-manager`、生成初始配置、启用并启动服务；`prerm` 停止服务；`postrm purge` 删除配置、数据目录和系统用户。

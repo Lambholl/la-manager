@@ -11,9 +11,8 @@ tags: [模块状态]
 
 | 模块 | 状态 | 遗留或下一步 |
 | --- | --- | --- |
-| 工程骨架 | not-started | 见[路线图](../project/roadmap.md) M1 |
-| 后端（`apps/server`） | not-started | M2 |
-| 前端（`apps/web`） | not-started | M3 |
+| 后端（`apps/server`） | active | 已有配置读取和 `/api/health`；其余见[路线图](../project/roadmap.md) M2。`passwd` 子命令还没实现，`config.example.toml` 里已提到它 |
+| 前端（`apps/web`） | active | 只有语言选择和连接状态页面；见 M3 |
 | 打包与发布 | not-started | M4 |
 
 状态：`not-started`、`active`、`blocked`、`done`（做完但有遗留）。

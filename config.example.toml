@@ -1,0 +1,44 @@
+# λ-manager 配置文件示例。deb 包安装时据此生成 /etc/la-manager/config.toml。
+# 路径都写绝对路径。
+
+# 全局排除规则，.gitignore 语法，作用于每个根目录，路径相对根目录。
+exclude = [".git/"]
+
+# 根目录内的符号链接指向所有根目录之外时是否允许访问。
+allowSymlinkOutsideRoot = false
+
+[server]
+# 监听地址：unix:/绝对路径、主机:端口 或 [IPv6]:端口。
+listen = "unix:/run/la-manager/la-manager.sock"
+# 反向代理的地址；只有来自这些地址的请求才读取 X-Forwarded-* 头。
+trustedProxies = ["127.0.0.1", "::1"]
+# 生成完整链接时使用的地址，如 "https://files.example.com"。不填时由反向代理传来的头拼出。
+# publicUrl = "https://files.example.com"
+# 会话密钥、下载链接签名密钥等运行数据的目录。
+dataDir = "/var/lib/la-manager"
+
+[auth]
+username = "admin"
+# 由 `la-manager passwd` 写入，不要手动填写。为空时无法登录。
+passwordHash = ""
+
+[trash]
+isEnabled = true
+
+[visitor]
+# 访客能否在公开根目录里搜索、打包下载，以及是否允许搜索引擎收录公开页面。
+allowSearch = false
+allowArchive = false
+allowIndexing = false
+
+[downloadLinks]
+# 批量下载链接的有效期，单位小时。
+ttlHours = 24
+
+[[roots]]
+# 根目录名出现在网址里，只能包含字母、数字、点、下划线和连字符。
+name = "files"
+path = "/srv/files"
+isPublic = false
+# 只作用于这个根目录的排除规则，.gitignore 语法。
+exclude = []

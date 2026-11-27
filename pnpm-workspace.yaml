@@ -1,0 +1,20 @@
+packages:
+  - apps/shared
+  - apps/server
+  - apps/web
+
+# 解析新版本时只用发布满 3 天（单位为分钟）的版本：被投毒的版本通常在几小时到几天内下架，范围版本跑 pnpm update 时同样生效。
+# 等不了的安全修复临时加进 minimumReleaseAgeExclude，升级后删掉。
+minimumReleaseAge: 4320
+
+# 多个包共用的运行时库，版本只在这里写一次，各 package.json 写 catalog:。
+catalog:
+  zod: 4.6.7
+
+onlyBuiltDependencies:
+  - esbuild
+
+peerDependencyRules:
+  allowedVersions:
+    # eslint-plugin-react 7.37 的 peer 范围还停在 ESLint 9；项目用到的规则在 ESLint 10 上能正常运行。
+    'eslint-plugin-react>eslint': '10'

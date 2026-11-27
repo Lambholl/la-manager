@@ -1,0 +1,21 @@
+{
+  "name": "@la-manager/server",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node --experimental-strip-types --watch src/main.ts",
+    "build": "node scripts/build.mjs",
+    "typecheck": "tsc --noEmit",
+    "test": "node --experimental-strip-types --test --test-reporter=spec \"test/**/*.test.mjs\""
+  },
+  "dependencies": {
+    "@la-manager/shared": "workspace:*",
+    "fastify": "5.12.8",
+    "smol-toml": "1.9.1",
+    "zod": "catalog:"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2"
+  }
+}

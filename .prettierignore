@@ -1,0 +1,11 @@
+node_modules/
+dist/
+out/
+release/
+pnpm-lock.yaml
+.project-memory/
+dev.local/
+.reports/
+
+# Markdown 由人工维护，包括其中嵌入的代码块。
+*.[mM][dD]

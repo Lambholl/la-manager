@@ -46,7 +46,7 @@ tags: [编码规范]
 
 | 规则 | 原因 | 适用范围 |
 | --- | --- | --- |
-| `dependencies` 写精确版本，`devDependencies` 写 `^` 范围，由 `scripts/check-dependency-specs.mjs` 检查；几个包共用的运行时库（react、react-dom 等）版本只写在 `pnpm-workspace.yaml` 的 `catalog`，各 `package.json` 写 `catalog:` | 运行时依赖升级后要复测，只能逐个有意识地升级；开发工具出问题由 `pnpm check` 发现 | 根和各应用的 `package.json` |
+| `dependencies` 写精确版本，`devDependencies` 写 `^` 范围，由 `scripts/check-dependency-specs.mjs` 检查；几个包共用的运行时库（如 zod）版本只写在 `pnpm-workspace.yaml` 的 `catalog`，各 `package.json` 写 `catalog:` | 运行时依赖升级后要复测，只能逐个有意识地升级；开发工具出问题由 `pnpm check` 发现 | 根和各应用的 `package.json` |
 | `.npmrc` 设 `save-exact`；`pnpm-workspace.yaml` 设 `minimumReleaseAge` 为 3 天，等不了的安全修复临时加进 `minimumReleaseAgeExclude`，升级后删掉 | 被投毒的版本通常在几小时到几天内下架 | 依赖 |
 | `@types/node` 主版本跟随内嵌 Node | 防止用到内嵌 Node 没有的 API | 依赖 |
 | 不引入需要编译的原生模块 | pkg 打包和以后的 Windows、Android 支持，见[约束](../requirements/constraints.md) | 运行时依赖 |

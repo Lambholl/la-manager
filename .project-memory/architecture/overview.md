@@ -16,7 +16,7 @@ tags: [架构]
 
 ## 摘要
 
-本文是目标设计，还没有实现。
+本文是目标设计。已实现：配置读取、`/api/health`、前端骨架；其余见[模块状态](../development/module-status.md)。
 
 λ-manager 是一个 Node 进程：Fastify 同时提供 `/api/` 下的 JSON 接口和前端静态文件。前端是 React 单页应用，构建产物随可执行文件一起安装。反向代理把子域名的全部请求转给这个进程，进程监听 Unix socket 或 TCP 地址。
 
@@ -27,7 +27,7 @@ tags: [架构]
 | 模块 | 职责 | 边界 |
 | --- | --- | --- |
 | `apps/shared` | 接口的 zod schema 和类型、错误码、权限矩阵、路径段处理等纯逻辑 | 只用纯 TypeScript，不依赖 React、DOM、Node API |
-| `apps/server/src/config` | 读取并校验 `/etc/la-manager/config.toml`，环境变量覆盖 | 配置只在启动时读取一次；`passwd` 子命令改写配置文件 |
+| `apps/server/src/config` | 读取并校验配置文件：环境变量 `LA_MANAGER_CONFIG` 指定路径，默认 `/etc/la-manager/config.toml`；各键的含义见仓库根目录的 `config.example.toml` | 配置只在启动时读取一次；`passwd` 子命令改写配置文件 |
 | `apps/server/src/auth` | 密码校验（scrypt）、加密 cookie 会话、CSRF、登录限流和失败日志、身份判断、按权限矩阵授权、下载链接签名与校验 | 见 [ADR-0004](../decisions/ADR-0004-single-user-auth-without-database.md) |
 | `apps/server/src/sandbox` | 路径沙箱：把“根目录名 + 相对路径”解析成真实路径，确认在根目录内且不命中排除规则（REQ-015） | 唯一允许用用户输入的路径调用 `node:fs` 的模块；见 [ADR-0006](../decisions/ADR-0006-file-access-boundary.md) |
 | `apps/server/src/files` | 列目录、上传、下载、复制、移动、回收站、归档解压与打包 | 文件路径只从路径沙箱取得 |
