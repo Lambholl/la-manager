@@ -77,5 +77,17 @@ export {
   trashResponseSchema,
 } from './api/trash.ts'
 export type { PurgeRequest, RestoreRequest, TrashItem, TrashResponse } from './api/trash.ts'
+export {
+  UPLOADS_ROUTE,
+  UPLOAD_CONTENT_TYPE,
+  UPLOAD_ROUTE,
+  getUploadPath,
+  startUploadRequestSchema,
+  startUploadResponseSchema,
+  uploadChunkQuerySchema,
+  uploadChunkResponseSchema,
+  uploadParamsSchema,
+} from './api/uploads.ts'
+export type { StartUploadRequest, StartUploadResponse, UploadChunkResponse } from './api/uploads.ts'
 export { canAccessRoot, getRootScope, isOperationAllowed } from './auth/permissions.ts'
 export type { Identity, Operation, PermissionSettings, RootScope } from './auth/permissions.ts'

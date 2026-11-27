@@ -40,6 +40,13 @@ ttlHours = 24
 # 能在网页里编辑的文本文件的大小上限，单位 MiB。更大的文件只能下载。
 maxFileSizeMiB = 5
 
+[upload]
+# 单个上传文件的大小上限，单位 MiB。不写表示不限。
+# maxFileSizeMiB = 10240
+# 上传时每个请求发送的最大字节数，单位 MiB。反向代理限制了请求体大小时（如 nginx 的
+# client_max_body_size），不要超过那个限制。
+chunkSizeMiB = 8
+
 [[roots]]
 # 根目录名出现在网址里，只能包含字母、数字、点、下划线和连字符。
 name = "files"

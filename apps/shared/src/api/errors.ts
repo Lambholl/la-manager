@@ -18,7 +18,7 @@ export const errorCodeSchema = z.enum([
   'PATH_EXCLUDED',
   // 目标位置已有同名条目。
   'ALREADY_EXISTS',
-  // 移动或移入回收站时，源和目标不在同一个文件系统。
+  // 移动、移入回收站或上传时，源和目标不在同一个文件系统。
   'CROSS_DEVICE',
   // 把文件夹移动或复制到它自己里面。
   'TARGET_INSIDE_SOURCE',
@@ -28,12 +28,16 @@ export const errorCodeSchema = z.enum([
   'CONTAINS_EXCLUDED',
   // 服务进程没有读写这个位置的权限。
   'PERMISSION_DENIED',
-  // 文件超过可编辑文本的大小上限。
+  // 文件超过可编辑文本或上传的大小上限，或者上传的一块内容超过约定的大小。
   'FILE_TOO_LARGE',
   // 文件内容不是 UTF-8 文本。
   'NOT_TEXT',
   // 保存时文件已在打开后被修改。
   'FILE_MODIFIED',
+  // 上传内容的起始位置大于已收到的字节数。
+  'UPLOAD_OFFSET_MISMATCH',
+  // 同一次上传的上一块内容还在写入。
+  'UPLOAD_BUSY',
   // 请求的字节范围超出文件大小。
   'RANGE_NOT_SATISFIABLE',
   // 下载链接签名不符、已过期或已作废。

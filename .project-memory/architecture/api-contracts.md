@@ -7,7 +7,7 @@ tags: [接口]
 
 # 接口
 
-路径常量和请求、响应的 zod schema 在 `apps/shared/src/api/`。出错时响应体为 `{ code, retryAfterSeconds? }`，错误码见 `errorCodeSchema`；时间一律是 Unix 毫秒时间戳。`visitor.allowIndexing` 关闭时所有响应带 `X-Robots-Tag: noindex`。服务进程没有权限读写文件时返回 403 `PERMISSION_DENIED`。读取文本属于权限矩阵的“列目录、预览”操作，访客只能读取公开根目录；新建、改名、移动、复制、删除和保存文本属于“写入”操作，回收站接口属于“回收站”操作，访客都返回 401。
+路径常量和请求、响应的 zod schema 在 `apps/shared/src/api/`。出错时响应体为 `{ code, retryAfterSeconds? }`，错误码见 `errorCodeSchema`；时间一律是 Unix 毫秒时间戳。`visitor.allowIndexing` 关闭时所有响应带 `X-Robots-Tag: noindex`。服务进程没有权限读写文件时返回 403 `PERMISSION_DENIED`。读取文本属于权限矩阵的“列目录、预览”操作，访客只能读取公开根目录；新建、改名、移动、复制、删除、保存文本和上传属于“写入”操作，回收站接口属于“回收站”操作，访客都返回 401。
 
 | 接口 | 输入 | 输出 | 错误 | 兼容性要求 |
 | --- | --- | --- | --- | --- |
@@ -25,6 +25,9 @@ tags: [接口]
 | `POST /api/copy` | 同移动 | 同移动；跳过源中被排除的内容和在目标位置命中规则的内容，跳过 FIFO、套接字和设备文件，符号链接复制链接本身 | 同移动，没有 `CROSS_DEVICE`；中途出错时已复制的部分留在目标位置 | 无 |
 | `GET /api/roots/:root/text` | `path`（查询参数） | `{ content, version }`；有 BOM 时保留在 `content` 开头 | 413 `FILE_TOO_LARGE`（超过 `editor.maxFileSizeMiB`）；415 `NOT_TEXT`（不是 UTF-8）；400 `NOT_A_FILE` | 无 |
 | `PUT /api/roots/:root/text` | `{ path, content, version }` | `{ version }`；原地写入，文件的所有者、权限和硬链接不变 | 409 `FILE_MODIFIED`（`version` 与文件当前内容不符）；413 `FILE_TOO_LARGE` | 无 |
+| `POST /api/roots/:root/uploads` | `{ path, name, size, onConflict }`（`path` 为已存在的文件夹；`name` 为文件相对 `path` 的路径，上传文件夹时含子文件夹；`size` 为字节数；`onConflict` 同移动） | 201 `{ id, chunkSizeBytes }`；`name` 里缺少的子文件夹随即新建 | 413 `FILE_TOO_LARGE`（超过 `upload.maxFileSizeMiB`，不写时不限）；403 `PATH_EXCLUDED`（目标文件或要新建的文件夹被排除）；409 `ALREADY_EXISTS`（`onConflict` 为 `fail` 且已有同名条目）；409 `CROSS_DEVICE`（目标文件夹是根目录里挂载的其他文件系统）；`path` 同列目录 | 无 |
+| `PUT /api/uploads/:id` | `offset`（查询参数，不大于已收到的字节数）；`Content-Type: application/octet-stream`，请求体为从 `offset` 开始的一块内容，不超过 `chunkSizeBytes` | `{ receivedBytes }`；收齐 `size` 字节时按 `onConflict` 放到目标位置，响应另带 `uploaded: { path, entry }`，这次上传随即结束；重发已收到的范围时覆盖原内容 | 404 `NOT_FOUND`（没有这次上传、已结束、已取消，或超过 `UPLOAD_IDLE_TIMEOUT_MS` 没有收到内容）；409 `UPLOAD_OFFSET_MISMATCH`；409 `UPLOAD_BUSY`（上一块还在写入，稍后重发）；413 `FILE_TOO_LARGE`（这块超过 `chunkSizeBytes` 或超出 `size`）；放到目标位置时同移动的冲突错误，此时这次上传结束 | 无 |
+| `DELETE /api/uploads/:id` | 无 | 204，删除已收到的内容 | 404 `NOT_FOUND` | 无 |
 | `POST /api/roots/:root/delete` | `{ path, isPermanent }` | 204；回收站开启且 `isPermanent` 不为 true 时移入该根目录的回收站，否则彻底删除；符号链接只删链接本身 | 409 `CONTAINS_EXCLUDED`（文件夹里有被排除的内容）；409 `CROSS_DEVICE`（条目与回收站不在同一个文件系统，可改为彻底删除）；条目不存在或被排除时 404 | 无 |
 | `GET /api/roots/:root/trash` | 无 | `{ items: [{ id, path, name, kind, isSymlink, size, modifiedAtMs, deletedAtMs }] }`，`path` 为删除前的路径，不排序 | 无 | 无 |
 | `POST /api/roots/:root/trash/restore` | `{ id, onConflict }`（同移动） | `{ path, entry }`；原文件夹不存在时逐级新建 | 404 `NOT_FOUND`（没有这一项）；同移动的冲突错误；403 `PATH_EXCLUDED` | 无 |

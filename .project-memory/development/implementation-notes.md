@@ -36,4 +36,8 @@ tags: [实现]
 | 覆盖前的检查 | 先确认被覆盖的条目不是源本身、不包含源，也不在被移动或复制的文件夹里，再删除它 | 删除之后再失败，被覆盖的条目已经进了回收站 | `apps/server/src/sandbox/sandbox.ts` 的 `assertCanReplace` |
 | 文件路由用通配参数并显式注册 HEAD | `/f/` 和 `/dl/` 用 `*` 通配参数自己拆分路径；`GET` 和 `HEAD` 用一个 `app.route` 注册 | Fastify 的命名参数受 `maxParamLength`（默认 100）限制，token 和深层路径会超出；自动生成的 HEAD 路由在没有响应体时把 `Content-Length` 改成 0 | `apps/server/src/routes/downloads.ts` |
 | 文件的 ETag | 强 ETag，由文件大小和修改时间（毫秒取整）的十六进制组成 | 不读文件内容就能算出；`If-Range` 只接受强 ETag | `apps/server/src/routes/file-response.ts` |
+| 上传的临时文件 | 内容先写进目标文件夹所在根目录（按真实路径取最深的根目录）的 `.la-uploads/<id>`（文件夹权限 0700），收齐后检查目标不存在再 `rename` 到目标位置；临时文件和目标文件夹不在同一个文件系统时开始上传就返回 `CROSS_DEVICE`，所以根目录里挂载的其他文件系统不能上传，需要时把它单独登记成根目录 | 目标位置在内容收齐前不出现，取消或中断不留下不完整的目标文件；`rename` 不能跨文件系统 | `apps/server/src/sandbox/uploads.ts`、`apps/server/src/sandbox/sandbox.ts` |
+| 进行中的上传只在内存里 | `UploadManager` 在内存里记录每次上传；超过 `UPLOAD_IDLE_TIMEOUT_MS` 没有收到内容的上传被丢弃，应用关闭时丢弃全部，启动时清空各根目录的 `.la-uploads/` | 不用为上传状态另存文件；服务重启后客户端重新上传 | `apps/server/src/files/uploads.ts`、`apps/server/src/main.ts` |
+| 上传内容不经缓存 | `application/octet-stream` 的解析器把请求流原样交给路由，`Sandbox.writeUpload` 边读边按位置写，自己检查块大小上限；Fastify 的 `bodyLimit` 对这种解析器不生效 | 服务进程内存不随文件大小增长 | `apps/server/src/routes/uploads.ts` |
+| 客户端中途断开不写错误日志 | 错误处理遇到 `ECONNRESET` 且请求流已中断时直接返回，不写日志 | 取消上传时浏览器会中断正在发送的请求，这是正常操作 | `apps/server/src/app.ts` |
 | 签名密钥绑定密码哈希 | 实际签名用 HMAC(密钥文件, 密码哈希) 算出的密钥 | `passwd` 只改配置文件、不碰数据目录，改密码后重启服务，旧链接即失效 | `apps/server/src/auth/download-links.ts` |

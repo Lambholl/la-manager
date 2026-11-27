@@ -2,7 +2,7 @@
 doc_type: test-cases
 status: active
 id_prefix: TC
-id_high_water: 23
+id_high_water: 24
 updated: 2026-11-27
 tags: [测试用例]
 ---
@@ -36,5 +36,6 @@ tags: [测试用例]
 | TC-021 | 下载 | 直链 | `pnpm test`（`apps/server/test/downloads.test.mjs`） | 系统临时目录里的合成根目录 | 访客下载公开根目录的文件，响应带 ETag、Last-Modified、`nosniff` 和 `CSP: sandbox`；`filename` 和 `filename*` 符合 RFC 6266；HTML 总是附件；访客请求私有根目录或被排除的路径 404，管理员能下载私有根目录的文件；HEAD 只返回响应头 | passed |
 | TC-022 | 下载 | Range 和条件请求 | `pnpm test`（`apps/server/test/downloads.test.mjs`） | 系统临时目录里的合成根目录 | 单个范围、后缀范围、开放结尾和越界结尾返回 206；起点越界返回 416 和 `bytes */大小`；写法不对或多个范围返回完整文件；`If-Range` 与 ETag 或日期相同时按范围返回，不同或为弱 ETag 时返回完整文件；`If-None-Match` 返回 304 | passed |
 | TC-023 | 下载 | 签名下载链接 | `pnpm test`（`apps/server/test/downloads.test.mjs`） | 系统临时目录里的合成根目录 | 私有根目录生成签名链接，不登录可下载并续传；文件夹展开且跳过被排除的内容；公开根目录给直链，地址按 `publicUrl` 或可信代理的 `X-Forwarded-Proto` 拼出；签名被篡改或过期时 403；作废和改密码后旧链接 403、新链接可用；下载时重新检查排除规则；访客不能生成或作废 | passed |
+| TC-024 | 上传 | 分块上传、上限、排除、同名、取消和中断 | `pnpm test`（`apps/server/test/uploads.test.mjs`） | 系统临时目录里的合成根目录 | 分块收齐后文件出现在目标位置，缺少的子文件夹随即新建，空文件发送一次空内容后出现；块超过 `chunkSizeBytes` 或超出文件大小时 413，文件超过 `upload.maxFileSizeMiB` 时开始上传就 413；目标文件或文件夹被排除时 403；`fail` 开始时 409，`rename` 用编号名称，`overwrite` 把已有文件移入回收站；取消、中途出错、闲置超时和应用关闭后不留下目标文件和临时文件，中途出错后可从原位置重发；`offset` 超过已收到的字节数时 409；访客 401；跨文件系统时 409 `CROSS_DEVICE`（没有不同的文件系统时跳过） | passed |
 
 状态：`passed`、`partial`（已有证据但仍有场景未覆盖）、`failed`。

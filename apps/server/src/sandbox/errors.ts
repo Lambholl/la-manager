@@ -5,9 +5,9 @@
  * NOT_A_DIRECTORY：要求是文件夹的位置不是文件夹；NOT_A_FILE：要求是普通文件的位置不是普通文件；
  * EXCLUDED：命中排除规则；OUTSIDE_ROOT：经符号链接解析后落在所有根目录之外，且配置不允许；
  * TARGET_EXCLUDED：新建或写入的目标命中排除规则；ALREADY_EXISTS：目标位置已有条目；
- * CROSS_DEVICE：移动或移入回收站时源和目标不在同一个文件系统；TARGET_INSIDE_SOURCE：把文件夹移动或复制到它自己里面；
+ * CROSS_DEVICE：移动、移入回收站或上传时源和目标不在同一个文件系统；TARGET_INSIDE_SOURCE：把文件夹移动或复制到它自己里面；
  * SOURCE_INSIDE_TARGET：要覆盖的条目就是源条目或包含源条目；CONTAINS_EXCLUDED：要删除的文件夹里有被排除的内容；
- * TOO_LARGE：文件超过读取上限。
+ * TOO_LARGE：文件超过读取上限，或写入的内容超过上限。
  */
 export type SandboxErrorCode =
   | 'INVALID_PATH'

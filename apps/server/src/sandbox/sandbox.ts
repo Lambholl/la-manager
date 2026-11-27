@@ -28,10 +28,12 @@ import {
   removeTrashSlot,
 } from './trash.ts'
 import type { TrashSlot } from './trash.ts'
+import { createUploadId, ensureUploadDirectory, removeUploadDirectory } from './uploads.ts'
 
 declare const resolvedBrand: unique symbol
 declare const createTargetBrand: unique symbol
 declare const entryBrand: unique symbol
+declare const uploadBrand: unique symbol
 
 interface SandboxRoot {
   readonly name: string
@@ -70,6 +72,15 @@ export interface ResolvedEntry {
   /** 解析掉全部符号链接后的绝对路径；目标不存在的符号链接为 path。 */
   readonly realPath: string
   readonly entry: DirectoryEntry
+}
+
+/** 上传中的文件：内容先写进根目录上传文件夹里的临时文件，写完后放到目标位置。只能由 Sandbox 创建。 */
+export interface UploadFile {
+  readonly [uploadBrand]: true
+  /** 随机生成的标识，32 个十六进制字符。 */
+  readonly id: string
+  /** 临时文件的绝对路径。 */
+  readonly path: string
 }
 
 /** 文件夹里的一个条目。 */
@@ -583,6 +594,87 @@ export class Sandbox {
     }
   }
 
+  /**
+   * 为上传到 directory 里的文件新建一个空的临时文件。
+   *
+   * @throws SandboxError CROSS_DEVICE：directory 和上传文件夹不在同一个文件系统。
+   */
+  async createUpload(directory: ResolvedPath): Promise<UploadFile> {
+    // 按真实路径取根目录：经符号链接到达另一个根目录里的文件夹时，用那个根目录的上传文件夹，
+    // 完成时的改名才不会跨文件系统。
+    const root = this.#findOwner(directory.realPath) ?? this.#getRoot(directory.rootName)
+    const uploadDirectory = await ensureUploadDirectory(root.realPath)
+    if ((await stat(uploadDirectory)).dev !== (await stat(directory.realPath)).dev) {
+      throw new SandboxError('CROSS_DEVICE', `Upload across devices: ${directory.realPath}`)
+    }
+    const id = createUploadId()
+    const path = join(uploadDirectory, id)
+    const handle = await open(
+      path,
+      constants.O_WRONLY | constants.O_CREAT | constants.O_EXCL | constants.O_NOFOLLOW,
+    )
+    await handle.close()
+    return { id, path } as UploadFile
+  }
+
+  /**
+   * 把 data 写进上传中的文件，从第 offset 个字节开始，覆盖这个范围里已有的内容。
+   *
+   * @returns 写入的字节数。
+   * @throws SandboxError TOO_LARGE：data 超过 maxBytes 字节，此时已写入的部分留在文件里。
+   * data 出错时抛出它的错误，已写入的部分同样留在文件里。
+   */
+  async writeUpload(
+    file: UploadFile,
+    offset: number,
+    data: AsyncIterable<Uint8Array>,
+    maxBytes: number,
+  ): Promise<number> {
+    const handle = await open(file.path, constants.O_WRONLY | constants.O_NOFOLLOW)
+    let writtenBytes = 0
+    try {
+      for await (const chunk of data) {
+        if (writtenBytes + chunk.byteLength > maxBytes) {
+          throw new SandboxError('TOO_LARGE', `Upload chunk too large: ${file.path}`)
+        }
+        await handle.write(chunk, 0, chunk.byteLength, offset + writtenBytes)
+        writtenBytes += chunk.byteLength
+      }
+    } finally {
+      await handle.close()
+    }
+    return writtenBytes
+  }
+
+  /**
+   * 把上传中的文件放到 target。
+   *
+   * @throws SandboxError ALREADY_EXISTS：target 上已有条目；CROSS_DEVICE：target 和临时文件不在同一个文件系统。
+   */
+  async completeUpload(file: UploadFile, target: CreateTarget): Promise<void> {
+    // rename 会直接替换已有的文件，所以先检查。两步之间新出现的同名文件会被替换。
+    if (await this.exists(target)) {
+      throw new SandboxError('ALREADY_EXISTS', `Already exists: ${target.realPath}`)
+    }
+    try {
+      await rename(file.path, target.realPath)
+    } catch (error) {
+      throw toCrossDeviceError(error, target.realPath)
+    }
+  }
+
+  /** 删除上传中的文件；文件已不存在时什么都不做。 */
+  async discardUpload(file: UploadFile): Promise<void> {
+    await rm(file.path, { force: true })
+  }
+
+  /** 删除各根目录上传文件夹里的全部内容。 */
+  async clearUploads(): Promise<void> {
+    for (const root of this.#roots.values()) {
+      await removeUploadDirectory(root.realPath)
+    }
+  }
+
   async #openRegularFile(file: ResolvedPath, flags: number): Promise<FileHandle> {
     // O_NONBLOCK：解析后被换成 FIFO 时，打开不会一直等待另一端。
     const handle = await open(file.realPath, flags | constants.O_NOFOLLOW | constants.O_NONBLOCK)
@@ -818,16 +910,8 @@ export class Sandbox {
    * @throws SandboxError EXCLUDED；不在任何根目录内且配置不允许时为 OUTSIDE_ROOT。
    */
   #checkRealPath(realPath: string, isDirectory: boolean): void {
-    // 根目录可能相互嵌套，取最深的一个，排除规则按离文件最近的根目录判断。
-    let owner: SandboxRoot | null = null
-    for (const root of this.#roots.values()) {
-      if (
-        isWithin(root.realPath, realPath) &&
-        (owner === null || isWithin(owner.realPath, root.realPath))
-      ) {
-        owner = root
-      }
-    }
+    // 排除规则按离文件最近的根目录判断。
+    const owner = this.#findOwner(realPath)
     if (owner === null) {
       if (!this.#isSymlinkOutsideRootAllowed) {
         throw new SandboxError('OUTSIDE_ROOT', `Outside all roots: ${realPath}`)
@@ -840,6 +924,20 @@ export class Sandbox {
     if (owner.matcher.isExcluded(segments, isDirectory)) {
       throw new SandboxError('EXCLUDED', `Excluded real path: ${realPath}`)
     }
+  }
+
+  /** 包含真实路径的根目录；根目录相互嵌套时取最深的一个。不在任何根目录内时返回 null。 */
+  #findOwner(realPath: string): SandboxRoot | null {
+    let owner: SandboxRoot | null = null
+    for (const root of this.#roots.values()) {
+      if (
+        isWithin(root.realPath, realPath) &&
+        (owner === null || isWithin(owner.realPath, root.realPath))
+      ) {
+        owner = root
+      }
+    }
+    return owner
   }
 
   async #describeChildren(

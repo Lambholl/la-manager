@@ -88,6 +88,13 @@ export const configSchema = z.object({
     .prefault({}),
   downloadLinks: z.object({ ttlHours: z.number().positive().default(24) }).prefault({}),
   editor: z.object({ maxFileSizeMiB: z.number().positive().default(5) }).prefault({}),
+  upload: z
+    .object({
+      // 不写表示不限。
+      maxFileSizeMiB: z.number().positive().optional(),
+      chunkSizeMiB: z.number().positive().default(8),
+    })
+    .prefault({}),
   allowSymlinkOutsideRoot: z.boolean().default(false),
   exclude: z.array(z.string()).default([]),
   roots: z

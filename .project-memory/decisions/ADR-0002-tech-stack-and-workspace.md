@@ -34,14 +34,15 @@ accepted
 ## 决定
 
 1. 全部用 TypeScript；脚本用 `.mjs`。
-2. 后端用 Fastify，插件用 `@fastify/multipart`（流式上传）、`@fastify/static`、`@fastify/cookie`。
+2. 后端用 Fastify，插件用 `@fastify/static`、`@fastify/cookie`。上传不用 `multipart/form-data`：每个文件一次上传，内容分块以原始请求体发送，由路由直接以流的形式写进文件。
 3. 前端用 React + Vite。
 4. pnpm workspace，三个包：`apps/server`、`apps/web`、`apps/shared`；接口的 zod schema 和类型放 `apps/shared`，前后端共用。
 5. 工程配置（pnpm 版本策略、TypeScript、ESLint、Prettier、检查和测试入口）参照维护者的另一个项目 galgame-savedata-sync，差异写在 [编码约定](../standards/coding.md) 和 [测试约定](../standards/testing.md)。
 
 ## 理由
 
-- Fastify 的请求和响应都能直接接流，内置 schema 校验和日志；插件覆盖了上传、静态文件和 cookie。
+- Fastify 的请求和响应都能直接接流，内置 schema 校验和日志；插件覆盖了静态文件和 cookie。
+- 分块上传让每个请求的大小不超过 `upload.chunkSizeMiB`，避开反向代理的请求体上限；每个文件单独上传，进度、取消和同名处理都按文件进行。
 - 接口类型共用一份 schema，前后端不会各写一套而不一致。
 - 沿用已有项目的工程配置，可以直接复用检查脚本和 lint 规则。
 

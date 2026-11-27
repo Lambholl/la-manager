@@ -36,6 +36,8 @@ try {
   console.error(`无法打开根目录：${error instanceof Error ? error.message : String(error)}`)
   process.exit(1)
 }
+// 进行中的上传只保存在内存里，上次运行留下的临时文件都已无法继续。
+await sandbox.clearUploads()
 const { dataDir } = config.server
 const app = createApp(config, {
   sessionKey: await loadOrCreateKey(dataDir, SESSION_KEY_FILE),

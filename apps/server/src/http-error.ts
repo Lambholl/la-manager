@@ -21,7 +21,7 @@ export class HttpError extends Error {
 /**
  * 把路径沙箱的拒绝转成响应：路径不存在、被排除、越出根目录和未知根目录都返回相同的 404 NOT_FOUND，
  * 不暴露被排除或越界的路径是否存在。其余原因返回同名或对应的错误码：路径写法不对为 400 INVALID_REQUEST，
- * 写入目标被排除为 403 PATH_EXCLUDED，超过读取上限为 413 FILE_TOO_LARGE。
+ * 写入目标被排除为 403 PATH_EXCLUDED，超过读取或写入上限为 413 FILE_TOO_LARGE。
  */
 export function fromSandboxError(error: SandboxError): HttpError {
   switch (error.code) {

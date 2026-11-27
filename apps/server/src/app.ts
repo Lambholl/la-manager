@@ -16,6 +16,7 @@ import { registerFileRoutes } from './routes/files.ts'
 import { registerSessionRoutes } from './routes/session.ts'
 import { registerTextRoutes } from './routes/text.ts'
 import { registerTrashRoutes } from './routes/trash.ts'
+import { registerUploadRoutes } from './routes/uploads.ts'
 import { SandboxError } from './sandbox/errors.ts'
 import type { Sandbox } from './sandbox/sandbox.ts'
 
@@ -57,6 +58,10 @@ export function createApp(config: Config, options: AppOptions): FastifyInstance 
       const body: ErrorResponse = { code: error.code, retryAfterSeconds: error.retryAfterSeconds }
       return reply.code(error.statusCode).send(body)
     }
+    // 客户端在发送请求体途中断开（如取消上传）：响应没有人接收，也不是服务端的错误，不写日志。
+    if ((caught as NodeJS.ErrnoException).code === 'ECONNRESET' && request.raw.readableAborted) {
+      return reply.code(400).send({ code: 'INVALID_REQUEST' } satisfies ErrorResponse)
+    }
     // Fastify 自己产生的 4xx（请求体不是合法 JSON、Content-Type 不支持等）都是请求本身的问题。
     if (error.statusCode !== undefined && error.statusCode >= 400 && error.statusCode < 500) {
       return reply.code(error.statusCode).send({ code: 'INVALID_REQUEST' } satisfies ErrorResponse)
@@ -88,6 +93,7 @@ export function createApp(config: Config, options: AppOptions): FastifyInstance 
   registerFileOperationRoutes(app, { config, sandbox: options.sandbox, clock })
   registerTextRoutes(app, { config, sandbox: options.sandbox })
   registerTrashRoutes(app, { config, sandbox: options.sandbox, clock })
+  registerUploadRoutes(app, { config, sandbox: options.sandbox, clock })
   const saveDownloadLinkKey = options.saveDownloadLinkKey ?? (async () => {})
   registerDownloadRoutes(app, {
     config,
