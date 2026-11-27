@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "node --experimental-strip-types --watch src/main.ts",
+    "passwd": "node --experimental-strip-types src/main.ts passwd",
     "build": "node scripts/build.mjs",
     "typecheck": "tsc --noEmit",
     "test": "node --experimental-strip-types --test --test-reporter=spec \"test/**/*.test.mjs\""

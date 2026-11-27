@@ -12,7 +12,7 @@ tags: [依赖]
 | 依赖 | 用途 | 约束 | 风险 |
 | --- | --- | --- | --- |
 | Fastify | HTTP 服务 | 见 [ADR-0002](../decisions/ADR-0002-tech-stack-and-workspace.md)；已安装 | 无 |
-| `@fastify/multipart`、`@fastify/static`、`@fastify/cookie` | 流式上传、静态文件、cookie | 未安装，M-002 引入 | 无 |
+| `@fastify/multipart`、`@fastify/static` | 流式上传、静态文件 | 未安装，M-002 引入 | 无 |
 | zod | 接口 schema 和配置校验 | 版本写在 `pnpm-workspace.yaml` 的 `catalog`；已安装 | 无 |
 | smol-toml | 解析配置文件 | 纯 JavaScript，MIT；已安装 | 无 |
 | React、Vite | 前端 | 已安装 | 无 |

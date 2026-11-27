@@ -61,6 +61,7 @@ tags: [编码规范]
 | JSX 里 `checked`、`disabled`、`hidden`、`open`、`readOnly`、`required` 不加前缀 | 和 DOM 属性、组件库 props 同名 | TSX |
 | 未使用的参数必须以 `_` 开头 | `tsconfig` 开启了 `noUnusedParameters` | TypeScript |
 | 对象字面量的属性名和导入名不检查命名 | 要和外部接口、第三方库的字段一致 | TypeScript |
+| 日期和时间一律用 Unix 毫秒时间戳（number），名称以 `Ms` 结尾（如 `modifiedAtMs`）；时长同样用毫秒并以 `Ms` 结尾，HTTP 头等外部标准规定单位的除外。不用 `Date` 对象和 ISO 字符串 | 接口、日志和内部计算用同一种表示，不用换算时区 | `apps/server`、`apps/shared` |
 
 ### 模块边界
 

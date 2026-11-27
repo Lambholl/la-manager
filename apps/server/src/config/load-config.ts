@@ -19,12 +19,7 @@ export class ConfigError extends Error {
  * @throws ConfigError 文件读不到、TOML 语法错误或内容不符合配置结构时抛出，message 里写明文件和出错的键。
  */
 export async function loadConfig(path: string): Promise<Config> {
-  let text: string
-  try {
-    text = await readFile(path, 'utf8')
-  } catch (error) {
-    throw new ConfigError(`无法读取配置文件 ${path}`, { cause: error })
-  }
+  const text = await readConfigText(path)
   let data: unknown
   try {
     data = parse(text)
@@ -36,4 +31,17 @@ export async function loadConfig(path: string): Promise<Config> {
     throw new ConfigError(`配置文件 ${path} 有误：\n${z.prettifyError(result.error)}`)
   }
   return result.data
+}
+
+/**
+ * 读取配置文件的原始文本。
+ *
+ * @throws ConfigError 文件读不到时抛出。
+ */
+export async function readConfigText(path: string): Promise<string> {
+  try {
+    return await readFile(path, 'utf8')
+  } catch (error) {
+    throw new ConfigError(`无法读取配置文件 ${path}`, { cause: error })
+  }
 }

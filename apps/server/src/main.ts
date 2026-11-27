@@ -1,7 +1,20 @@
+import { runPasswd } from './cli/passwd.ts'
 import { DEFAULT_CONFIG_PATH, ConfigError, loadConfig } from './config/load-config.ts'
+import { loadOrCreateKey } from './data-dir/keys.ts'
 import { createApp } from './app.ts'
 
+const SESSION_KEY_FILE = 'session.key'
+
 const configPath = process.env['LA_MANAGER_CONFIG'] ?? DEFAULT_CONFIG_PATH
+const [command] = process.argv.slice(2)
+
+if (command === 'passwd') {
+  process.exit(await runPasswd(configPath))
+}
+if (command !== undefined) {
+  console.error(`未知的子命令：${command}。可用的子命令：passwd`)
+  process.exit(2)
+}
 
 let config
 try {
@@ -14,7 +27,8 @@ try {
   throw error
 }
 
-const app = createApp(config)
+const sessionKey = await loadOrCreateKey(config.server.dataDir, SESSION_KEY_FILE)
+const app = createApp(config, { sessionKey })
 const { listen } = config.server
 await app.listen(
   listen.kind === 'socket' ? { path: listen.path } : { host: listen.host, port: listen.port },

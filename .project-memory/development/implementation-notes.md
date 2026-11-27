@@ -18,3 +18,8 @@ tags: [实现]
 | 排除规则的匹配 | 交给 `ignore` 的路径是相对根目录的 POSIX 路径，文件夹末尾加 `/`，否则以 `/` 结尾的规则不匹配文件夹；父文件夹被排除后，`!` 不能重新包含其中的内容；`.la-trash` 在调用 `ignore` 之前单独判断 | `ignore` 的语义与 Git 一致，按路径字符串判断，不访问文件系统 | `apps/server/src/sandbox/exclusion.ts` |
 | 真实路径的排除检查 | 根目录相互嵌套时，真实路径归属最深的根目录，按这个根目录的规则检查排除；解析结果不带真实路径所在的根目录，授权只看请求的根目录 | 排除规则按离文件最近的根目录生效 | `apps/server/src/sandbox/sandbox.ts` |
 | `O_NOFOLLOW` 的范围 | `openForRead` 用 `O_NOFOLLOW` 打开解析出的真实路径，只防最后一级在解析之后被换成符号链接；中间的文件夹在两次检查之间被换掉时防不住 | 不引入原生模块就拿不到 `openat` 逐级打开 | `apps/server/src/sandbox/sandbox.ts` |
+| 认证在解析请求体之前完成 | 身份、授权和 CSRF 检查放在 Fastify 的 `onRequest` 钩子里；未匹配路由的请求没有操作声明，跳过检查，由 404 处理函数响应 | 未登录的上传请求不应先被读完 | `apps/server/src/auth/auth-hooks.ts` |
+| 路由的操作声明 | `onRoute` 钩子在注册时检查 `config.operation`，没有声明的路由让启动失败；Fastify 自动生成的 HEAD 路由沿用 GET 的配置 | 漏声明会让路由绕过授权 | `apps/server/src/auth/auth-hooks.ts` |
+| 客户端 IP 自己算 | 不用 Fastify 的 `trustProxy`：经 Unix socket 连接时 Fastify 拿不到对端地址，`request.ip` 为空 | 实测 | `apps/server/src/auth/client-ip.ts` |
+| scrypt 的内存上限 | 调用时把 `maxmem` 设为参数需要量的两倍；默认的 32 MiB 小于当前参数需要的约 64 MiB | 默认值下 scrypt 直接报错 | `apps/server/src/auth/password.ts` |
+| `passwd` 改写配置 | 按行替换 `[auth]` 表的 `passwordHash`，改完按 TOML 读一遍确认；写临时文件再改名，改名前把属主、属组和权限改回原文件的 | 保留注释；以 root 运行时不能让服务用户读不到配置 | `apps/server/src/config/password-hash.ts` |

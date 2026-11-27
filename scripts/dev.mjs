@@ -1,5 +1,6 @@
 // 同时启动后端（文件变化时自动重启）和前端开发服务器。
 // 第一次运行时在 dev.local/ 下生成开发配置、根目录和数据目录；Ctrl+C 同时停止两者。
+// 带参数 passwd 时只为开发配置设置管理员密码。
 import { spawn } from 'node:child_process'
 import { existsSync } from 'node:fs'
 import { mkdir, writeFile } from 'node:fs/promises'
@@ -35,8 +36,8 @@ async function ensureDevConfig() {
   console.log(`Created ${CONFIG_PATH}`)
 }
 
-function start(filter) {
-  return spawn('pnpm', ['--filter', filter, 'dev'], {
+function start(filter, script = 'dev') {
+  return spawn('pnpm', ['--filter', filter, script], {
     cwd: REPO_ROOT,
     stdio: 'inherit',
     env: {
@@ -48,19 +49,29 @@ function start(filter) {
 }
 
 await ensureDevConfig()
-const children = [start('@la-manager/server'), start('@la-manager/web')]
-for (const child of children) {
-  child.on('exit', (code) => {
-    for (const other of children) {
-      other.kill('SIGTERM')
-    }
+if (process.argv[2] === 'passwd') {
+  start('@la-manager/server', 'passwd').on('exit', (code) => {
     process.exitCode = code ?? 1
   })
+} else {
+  startDevServers()
 }
-for (const signal of ['SIGINT', 'SIGTERM']) {
-  process.on(signal, () => {
-    for (const child of children) {
-      child.kill('SIGTERM')
-    }
-  })
+
+function startDevServers() {
+  const children = [start('@la-manager/server'), start('@la-manager/web')]
+  for (const child of children) {
+    child.on('exit', (code) => {
+      for (const other of children) {
+        other.kill('SIGTERM')
+      }
+      process.exitCode = code ?? 1
+    })
+  }
+  for (const signal of ['SIGINT', 'SIGTERM']) {
+    process.on(signal, () => {
+      for (const child of children) {
+        child.kill('SIGTERM')
+      }
+    })
+  }
 }

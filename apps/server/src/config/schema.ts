@@ -1,3 +1,4 @@
+import { isIP } from 'node:net'
 import { isAbsolute } from 'node:path'
 import { z } from 'zod'
 
@@ -31,6 +32,20 @@ export function parseListenAddress(value: string): ListenAddress | null {
 
 const absolutePath = z.string().refine(isAbsolute, { message: '必须是绝对路径' })
 
+/** 判断 `server.trustedProxies` 的一项是否为 IP 地址或 `地址/前缀长度` 形式的网段。 */
+export function isProxyAddress(value: string): boolean {
+  const [address = '', prefix, ...rest] = value.split('/')
+  const family = isIP(address)
+  if (family === 0 || rest.length > 0) {
+    return false
+  }
+  if (prefix === undefined) {
+    return true
+  }
+  const length = Number(prefix)
+  return /^\d+$/.test(prefix) && length <= (family === 4 ? 32 : 128)
+}
+
 const rootSchema = z.object({
   name: z.string().regex(ROOT_NAME_PATTERN, { message: '只能包含字母、数字、点、下划线和连字符' }),
   path: absolutePath,
@@ -52,7 +67,9 @@ export const configSchema = z.object({
       }
       return address
     }),
-    trustedProxies: z.array(z.string()).default([]),
+    trustedProxies: z
+      .array(z.string().refine(isProxyAddress, { message: '写成 IP 地址或 地址/前缀长度' }))
+      .default([]),
     publicUrl: z.url().optional(),
     dataDir: absolutePath,
   }),

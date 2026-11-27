@@ -10,7 +10,8 @@ allowSymlinkOutsideRoot = false
 [server]
 # 监听地址：unix:/绝对路径、主机:端口 或 [IPv6]:端口。
 listen = "unix:/run/la-manager/la-manager.sock"
-# 反向代理的地址；只有来自这些地址的请求才读取 X-Forwarded-* 头。
+# 反向代理的地址或网段（如 "10.0.0.0/8"）；只有来自这些地址的请求才读取 X-Forwarded-* 头。
+# 监听 Unix socket 时，连接 socket 的进程都视为反向代理。
 trustedProxies = ["127.0.0.1", "::1"]
 # 生成完整链接时使用的地址，如 "https://files.example.com"。不填时由反向代理传来的头拼出。
 # publicUrl = "https://files.example.com"

@@ -23,7 +23,13 @@ pnpm dev
 - 前端开发服务器在 `http://localhost:5173`，`/api` 请求转给后端。
 - 第一次运行时生成 `dev.local/`：`config.toml` 是开发用配置，`files/` 是唯一的根目录，`data/` 是数据目录。这个目录不进 Git，可以随意修改；删掉后下次运行重新生成。
 
-配置文件各键的含义见 `config.example.toml`。
+开发配置一开始没有密码，登录前先设置：
+
+```bash
+pnpm dev:passwd
+```
+
+改密码后重启 `pnpm dev`，新密码才生效。配置文件各键的含义见 `config.example.toml`。
 
 ## 检查和测试
 

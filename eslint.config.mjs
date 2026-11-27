@@ -286,9 +286,13 @@ export default defineConfig(
   },
   {
     // 带用户输入路径的文件读写集中在路径沙箱（ADR-0006）。
-    // 例外：config 读取的配置文件路径来自环境变量，不含用户输入。
+    // 例外：config 读写的配置文件路径来自环境变量，data-dir 读写的是配置里的数据目录，都不含用户输入。
     files: ['apps/server/src/**/*.ts'],
-    ignores: ['apps/server/src/sandbox/**', 'apps/server/src/config/**'],
+    ignores: [
+      'apps/server/src/sandbox/**',
+      'apps/server/src/config/**',
+      'apps/server/src/data-dir/**',
+    ],
     rules: {
       'no-restricted-imports': restrictImports(
         {
@@ -301,7 +305,11 @@ export default defineConfig(
     },
   },
   {
-    files: ['apps/server/src/sandbox/**/*.ts', 'apps/server/src/config/**/*.ts'],
+    files: [
+      'apps/server/src/sandbox/**/*.ts',
+      'apps/server/src/config/**/*.ts',
+      'apps/server/src/data-dir/**/*.ts',
+    ],
     rules: { 'no-restricted-imports': restrictImports(NO_WEB_IMPORTS) },
   },
   {

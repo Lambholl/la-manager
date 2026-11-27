@@ -2,7 +2,7 @@
 doc_type: test-cases
 status: active
 id_prefix: TC
-id_high_water: 4
+id_high_water: 10
 updated: 2026-11-27
 tags: [测试用例]
 ---
@@ -17,5 +17,11 @@ tags: [测试用例]
 | TC-002 | 路径沙箱 | 符号链接 | 同上 | 同上 | 指向另一个根目录时按普通文件夹解析；指向所有根目录之外时拒绝，`allowSymlinkOutsideRoot` 开启时允许；解析后文件被换成符号链接时打开失败 | passed |
 | TC-003 | 排除规则 | 请求路径和真实路径 | 同上 | 同上 | 被排除的文件夹和其中内容不可访问；经符号链接到达被排除位置时同样拒绝，按目标根目录的规则判断；以 `/` 结尾的规则只排除文件夹；`!` 规则生效；`.la-trash` 始终被排除 | passed |
 | TC-004 | 路径沙箱 | 新建位置和列目录 | 同上 | 同上 | 新名称不是单个路径段、命中排除规则或父文件夹经链接在根目录之外时拒绝；列目录隐藏被排除的条目和指向根目录之外的链接，目标不存在的链接列为 other | passed |
+| TC-005 | 权限矩阵 | 配置开关和身份 | `pnpm test`（`apps/shared/test/permissions.test.mjs`） | 无 | 访客只能浏览公开根目录；搜索和打包下载跟随 `visitor` 开关；访客不能执行写操作和管理操作 | passed |
+| TC-006 | 登录与会话 | 登录、会话有效期和失效 | `pnpm test`（`apps/server/test/auth.test.mjs`） | 内存里的测试配置和随机会话密钥 | cookie 带 `HttpOnly`、`Secure`、`SameSite=Strict`，“保持登录”才带过期时间；密码错误写 `login_failed ip=` 日志；篡改的 cookie、密码哈希变化后和过期的会话视为未登录；使用中续期 | passed |
+| TC-007 | 授权与 CSRF | 路由声明、写接口、根目录 | `pnpm test`（`apps/server/test/auth.test.mjs`） | 内存里的测试配置和随机会话密钥 | 没有声明操作的路由注册失败；访客调用写接口 401；管理员写请求缺少或带错 CSRF token 403；访客访问私有和不存在的根目录响应相同的 404 | passed |
+| TC-008 | 登录限流 | 按来源和全局 | `pnpm test`（`apps/server/test/auth.test.mjs`） | 内存里的测试配置和随机会话密钥 | 连续失败后 429 并带 `Retry-After`，限制期内正确密码也被拒绝；其他 IP 不受影响；全局上限对所有来源生效；同一 /64 的 IPv6 地址共用计数 | passed |
+| TC-009 | 客户端 IP | 可信代理与 Unix socket | 同上 | 无 | 直连地址不可信时忽略 `X-Forwarded-For`；经可信代理时取第一个不可信地址；Unix socket 对端视为可信代理 | passed |
+| TC-010 | `passwd` | 改写配置文件 | `pnpm test`（`apps/server/test/passwd.test.mjs`） | 系统临时目录里的合成配置文件 | 只改 `[auth]` 的 `passwordHash`，保留注释和其他表；缺这一项时插入；没有 `[auth]` 时报错；保留原文件权限 | passed |
 
 状态：`passed`、`partial`（已有证据但仍有场景未覆盖）、`failed`。

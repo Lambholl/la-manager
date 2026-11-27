@@ -1,15 +1,63 @@
 import Fastify from 'fastify'
-import type { FastifyInstance } from 'fastify'
+import type { FastifyError, FastifyInstance } from 'fastify'
 import { HEALTH_PATH } from '@la-manager/shared'
-import type { HealthResponse } from '@la-manager/shared'
+import type { ErrorResponse, HealthResponse } from '@la-manager/shared'
+import { registerAuth } from './auth/auth-hooks.ts'
+import { LoginLimiter } from './auth/login-limiter.ts'
+import { SessionCodec } from './auth/session.ts'
 import type { Config } from './config/schema.ts'
+import { HttpError } from './http-error.ts'
+import { registerSessionRoutes } from './routes/session.ts'
 
-/** 按配置创建 Fastify 实例并注册路由；监听和关闭由调用方负责。 */
-export function createApp(config: Config): FastifyInstance {
-  const app = Fastify({
-    logger: true,
-    trustProxy: config.server.trustedProxies,
+/** createApp 的运行依赖。 */
+export interface AppOptions {
+  /** 会话 cookie 的 32 字节密钥。 */
+  readonly sessionKey: Buffer
+  /** 当前时间（Unix 毫秒时间戳）；默认 Date.now。 */
+  readonly clock?: () => number
+  /** 写一行认证日志；默认写到标准错误。 */
+  readonly writeAuthLog?: (line: string) => void
+  /** 是否输出 Fastify 的请求日志；默认输出。 */
+  readonly isRequestLogEnabled?: boolean
+}
+
+/** 按配置创建 Fastify 实例并注册认证和路由；监听和关闭由调用方负责。 */
+export function createApp(config: Config, options: AppOptions): FastifyInstance {
+  const clock = options.clock ?? Date.now
+  const writeAuthLog =
+    options.writeAuthLog ?? ((line: string) => void process.stderr.write(`${line}\n`))
+  const sessionCodec = new SessionCodec(options.sessionKey, config.auth.passwordHash)
+  const app = Fastify({ logger: options.isRequestLogEnabled ?? true })
+
+  app.setErrorHandler((error: FastifyError, request, reply) => {
+    if (error instanceof HttpError) {
+      if (error.retryAfterSeconds !== undefined) {
+        reply.header('retry-after', String(error.retryAfterSeconds))
+      }
+      const body: ErrorResponse = { code: error.code, retryAfterSeconds: error.retryAfterSeconds }
+      return reply.code(error.statusCode).send(body)
+    }
+    // Fastify 自己产生的 4xx（请求体不是合法 JSON、Content-Type 不支持等）都是请求本身的问题。
+    if (error.statusCode !== undefined && error.statusCode >= 400 && error.statusCode < 500) {
+      return reply.code(error.statusCode).send({ code: 'INVALID_REQUEST' } satisfies ErrorResponse)
+    }
+    request.log.error(error)
+    return reply.code(500).send({ code: 'INTERNAL_ERROR' } satisfies ErrorResponse)
   })
-  app.get(HEALTH_PATH, (): HealthResponse => ({ status: 'ok' }))
+  app.setNotFoundHandler((_request, reply) =>
+    reply.code(404).send({ code: 'NOT_FOUND' } satisfies ErrorResponse),
+  )
+
+  registerAuth(app, { config, sessionCodec, clock })
+  app.get(HEALTH_PATH, { config: { operation: 'session' } }, (): HealthResponse => ({
+    status: 'ok',
+  }))
+  registerSessionRoutes(app, {
+    config,
+    sessionCodec,
+    loginLimiter: new LoginLimiter(),
+    clock,
+    writeAuthLog,
+  })
   return app
 }
