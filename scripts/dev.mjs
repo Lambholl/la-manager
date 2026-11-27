@@ -43,6 +43,8 @@ function start(filter, script = 'dev') {
     env: {
       ...process.env,
       LA_MANAGER_CONFIG: CONFIG_PATH,
+      // 运行过 pnpm build 后，后端在 API_PORT 上也提供构建好的前端页面。
+      LA_MANAGER_WEB_DIR: join(REPO_ROOT, 'apps', 'web', 'dist'),
       LA_MANAGER_DEV_API: `http://127.0.0.1:${API_PORT}`,
     },
   })

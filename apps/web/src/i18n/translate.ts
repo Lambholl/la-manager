@@ -26,7 +26,15 @@ const FALLBACK_LOCALE: Locale = 'en'
 /** 界面支持的语言，按语言选择器里的显示顺序。 */
 export const LOCALES: readonly Locale[] = ['zh', 'ja', 'en']
 
-function isLocale(value: string): value is Locale {
+/** 各语言在语言选择器里的名称，用该语言自己的写法，不随界面语言变化。 */
+export const LOCALE_NAMES: Readonly<Record<Locale, string>> = {
+  zh: '中文',
+  ja: '日本語',
+  en: 'English',
+}
+
+/** value 是否是界面支持的语言代码。 */
+export function isLocale(value: string): value is Locale {
   return Object.hasOwn(CATALOGS, value)
 }
 

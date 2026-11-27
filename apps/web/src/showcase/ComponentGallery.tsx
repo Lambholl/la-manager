@@ -9,9 +9,9 @@ import { DropdownMenu } from '../components/DropdownMenu.tsx'
 import { IconButton } from '../components/IconButton.tsx'
 import { ProgressBar } from '../components/ProgressBar.tsx'
 import { SegmentedControl } from '../components/SegmentedControl.tsx'
+import { StatusPanel } from '../components/StatusPanel.tsx'
 import { TextField } from '../components/TextField.tsx'
 import { ConflictDialog } from '../files/ConflictDialog.tsx'
-import { FolderStatus } from '../files/FolderStatus.tsx'
 import { useTranslate } from '../i18n/translate-context.ts'
 import { Breadcrumbs } from '../layout/Breadcrumbs.tsx'
 import { UploadPanel } from '../transfers/UploadPanel.tsx'
@@ -160,7 +160,7 @@ export function ComponentGallery(): ReactElement {
                 toastManager.add({
                   type: 'error',
                   title: t('folderLoadFailed'),
-                  description: t('errorCode', 'PERMISSION_DENIED'),
+                  description: t('errorPermissionDenied'),
                 })
               }
             >
@@ -198,11 +198,15 @@ export function ComponentGallery(): ReactElement {
           <Breadcrumbs rootName="files" segments={LONG_SEGMENTS} onNavigate={() => {}} />
         </Section>
 
-        <Section title="FolderStatus" isWide>
+        <Section title="StatusPanel" isWide>
           <div className={styles.statusGrid}>
-            <FolderStatus status="loading" />
-            <FolderStatus status="empty" />
-            <FolderStatus status="error" errorCode="NOT_FOUND" onRetry={() => {}} />
+            <StatusPanel status="loading" />
+            <StatusPanel
+              status="error"
+              title={t('folderLoadFailed')}
+              detail={t('errorNotFound')}
+              onRetry={() => {}}
+            />
           </div>
         </Section>
       </div>

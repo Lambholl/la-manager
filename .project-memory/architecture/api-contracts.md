@@ -1,7 +1,7 @@
 ---
 doc_type: api-contracts
 status: draft
-updated: 2026-11-27
+updated: 2026-11-28
 tags: [接口]
 ---
 
@@ -38,3 +38,4 @@ tags: [接口]
 | `GET`、`HEAD /dl/<token>/<文件名>` | 同直链（没有 `download`） | 同直链，总是 `attachment`；文件名一段只给下载器命名用 | 403 `INVALID_DOWNLOAD_LINK`（签名不符、已过期、已作废或改过密码）；文件已不存在或被排除时 404 | token 格式随签名密钥一起作废，可以改 |
 | `POST /api/download-links` | `{ root, paths }` | `{ urls, isTruncated }`；文件夹展开为各级子文件夹里的文件，跳过被排除的内容；公开根目录给直链，私有根目录给有效期 `downloadLinks.ttlHours` 的签名链接；地址前缀用 `server.publicUrl`，没有配置时用 `Host` 头和可信代理的 `X-Forwarded-Proto`；超过 `DOWNLOAD_LINK_LIMIT` 时截断 | 访客 401；路径同列目录 | 无 |
 | `POST /api/download-links/revoke` | 无 | 204，轮换签名密钥文件 | 访客 401 | 无 |
+| `GET`、`HEAD /assets/<文件>`；其他不在 `/api/`、`/f/`、`/dl/`、`/assets/` 下的地址 | 无 | 前端构建产物：`/assets/` 下的文件带 `Cache-Control: public, max-age=31536000, immutable`；其他地址（如 `/browse/files/docs`）返回 `index.html`，带 `Cache-Control: no-cache` | `/assets/` 下没有这个文件时 404 `NOT_FOUND`；后端没有找到前端文件时所有页面地址 404 | 页面地址由前端路由决定 |

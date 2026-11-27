@@ -1,7 +1,7 @@
 ---
 doc_type: code-map
 status: active
-updated: 2026-11-27
+updated: 2026-11-28
 tags: [代码地图]
 ---
 
@@ -14,7 +14,7 @@ tags: [代码地图]
 | `apps/shared/src/` | 前后端共用的接口 schema、类型和纯逻辑；入口 `index.ts` | 不导入 Node API 和界面库；ESLint 检查 |
 | `apps/shared/src/auth/permissions.ts` | 权限矩阵和查询函数 | 矩阵的改动须经维护者同意；授权只通过这里的查询函数 |
 | `apps/shared/src/api/` | 接口路径、请求和响应的 zod schema、错误码 | 错误码改动时同步前端文案映射 |
-| `apps/server/src/main.ts` | 后端入口：分派 `passwd` 子命令；读取配置和会话密钥、监听、收到 `SIGINT`/`SIGTERM` 时关闭 | 无 |
+| `apps/server/src/main.ts` | 后端入口：分派 `passwd` 子命令；读取配置和会话密钥、检查前端目录（环境变量 `LA_MANAGER_WEB_DIR`，默认 `/usr/lib/la-manager/web`）、监听、收到 `SIGINT`/`SIGTERM` 时关闭 | 无 |
 | `apps/server/src/auth/` | 身份判断、授权和 CSRF 钩子（`auth-hooks.ts`）、会话 cookie、密码哈希、登录限流、客户端 IP、签名下载链接 | 每个路由在 `config.operation` 声明操作；按根目录授权用 `assertRootAccess` |
 | `apps/server/src/routes/` | 各组接口的路由；`file-response.ts` 发送文件内容（条件请求、Range、安全头） | 路由参数用 `apps/shared` 的 schema 校验 |
 | `apps/server/src/http-error.ts` | 带状态码和错误码的错误，由 `app.ts` 的错误处理转成响应；路径沙箱的拒绝和文件系统的权限错误在这里换成错误码 | 不存在、被排除、越界和未知根目录必须得到相同的响应 |
@@ -22,22 +22,29 @@ tags: [代码地图]
 | `apps/server/src/request-limiter.ts` | 按 IP 限制请求次数（访客搜索，以后的访客打包下载） | 无 |
 | `apps/server/src/data-dir/` | 数据目录里的密钥文件：读取或生成，作废下载链接时替换 | 可以导入 `node:fs`（ESLint 登记的例外） |
 | `apps/server/src/cli/` | 子命令（`passwd`） | 输出给管理员看的中文 |
-| `apps/server/src/app.ts` | 创建 Fastify 实例并注册路由 | 无 |
+| `apps/server/src/app.ts` | 创建 Fastify 实例并注册路由；给了前端目录时，页面地址回退到 `index.html` | 无 |
+| `apps/server/src/frontend/` | 前端构建产物：`/assets/` 下的资源（长期缓存）和页面地址回退的 `index.html`（每次确认新版本） | `/api/`、`/f/`、`/dl/`、`/assets/` 下找不到时仍返回 JSON 404；本目录可以导入 `node:fs`（ESLint 登记的例外） |
 | `apps/server/src/config/` | 配置文件的结构（zod）、读取，以及 `passwd` 改写 `passwordHash` | 配置键名改动时同步 `config.example.toml`；本目录可以导入 `node:fs`（ESLint 登记的例外） |
 | `apps/server/src/sandbox/` | 路径沙箱：根目录名加相对路径解析成真实路径，检查越界和排除规则，列目录、遍历子孙条目，读写文件，新建、移动、复制、删除条目，回收站（存储格式在 `trash.ts`），上传的临时文件（`uploads.ts`） | 根目录内的文件系统访问都经过 `Sandbox`；本目录是 `apps/server/src` 里唯一可以导入 `node:fs` 的业务目录 |
 | `apps/server/test/` | 后端长期测试 | 只用系统临时目录里的合成数据 |
 | `apps/server/scripts/build.mjs` | 用 esbuild 把后端打成 `apps/server/out/la-manager.mjs` | 无 |
-| `apps/web/src/main.tsx` | 前端入口：应用保存的主题，选择界面语言，提供 `translateContext` 和 Toast 上下文并挂载 `App` | 无 |
-| `apps/web/src/i18n/` | 语言包、翻译函数（`translate.ts`）和取翻译函数的 `useTranslate`（`translate-context.ts`） | `messages/zh.ts` 是基准，`ja.ts`、`en.ts` 以 `Messages` 类型声明；带参数的文案写成函数 |
+| `apps/web/src/main.tsx` | 前端入口：读取保存的界面语言和主题并应用到页面，创建接口客户端并挂载 `App` | 无 |
+| `apps/web/src/App.tsx` | 根组件：提供界面语言、主题和会话；按地址分派页面（wouter） | 没有公开根目录的访客除登录页外都转到登录页 |
+| `apps/web/src/routes.ts` | 页面地址：`/login`、`/settings`、`/browse/<根目录>/<路径>`，以及登录后回到的 `next` 参数 | 浏览页地址逐段编码、逐段解码；`next` 只接受本站以 `/` 开头的路径 |
+| `apps/web/src/api/` | 接口客户端（`api-client.ts`：写请求带 CSRF token，失败抛 `ApiError`）和错误码到文案的映射（`error-message.ts`） | 每个错误码都要有文案，类型检查保证 |
+| `apps/web/src/session/` | 读取当前身份和能浏览的根目录，提供登录、退出登录；会话失效时转到登录页 | 读取完成前不渲染页面 |
+| `apps/web/src/preferences/` | 界面语言和主题的当前选择及修改函数 | 修改时保存到浏览器本地 |
+| `apps/web/src/pages/` | 页面：登录、浏览、设置、页面不存在；`MainLayout` 是带侧栏的页面框架 | 页面发请求，`files/` 等组件只接收数据和回调 |
+| `apps/web/src/i18n/` | 语言包、翻译函数（`translate.ts`）、取翻译函数的 `useTranslate`（`translate-context.ts`）和界面语言的保存（`locale-preference.ts`） | `messages/zh.ts` 是基准，`ja.ts`、`en.ts` 以 `Messages` 类型声明；带参数的文案写成函数 |
 | `apps/web/src/styles/` | 主题变量（`theme.css`）和全局基础样式（`base.css`） | 颜色、阴影、圆角只在 `theme.css` 定义，每个颜色用 `light-dark()` 同时给出亮色和暗色的值 |
 | `apps/web/src/theme/` | 主题选择（跟随系统、亮色、暗色）的读取、保存和应用 | 无 |
-| `apps/web/src/components/` | 基础组件：按钮、输入框、复选框、分段选择、菜单、对话框、进度条、提示；交互由 Base UI 提供 | 只依赖主题变量和文案键，不含业务逻辑 |
+| `apps/web/src/components/` | 基础组件：按钮、输入框、复选框、分段选择、菜单、对话框、进度条、提示、加载中和加载失败的状态面板（`StatusPanel`）；交互由 Base UI 提供 | 只依赖主题变量和文案键，不含业务逻辑 |
 | `apps/web/src/layout/` | 整体布局（`AppShell`，含浮在内容区底部的 `overlay`）、侧栏、面包屑 | 窄屏（48rem 以下）侧栏收进抽屉 |
-| `apps/web/src/files/` | 文件列表和网格视图、文件图标、文件夹状态、选中条（`SelectionBar`）、同名冲突对话框 | 只接收数据和回调，不发请求 |
+| `apps/web/src/files/` | 文件列表和网格视图（含上一级 `..` 和空文件夹提示）、条目排序、文件图标、选中条（`SelectionBar`）、同名冲突对话框 | 只接收数据和回调，不发请求 |
 | `apps/web/src/transfers/` | 上传队列面板 | 只接收数据和回调，不发请求 |
 | `apps/web/src/format.ts` | 文件大小和时间的显示格式 | 不随界面语言变化 |
 | `apps/web/showcase.html`、`apps/web/src/showcase/` | 组件展示页：开发服务器的 `/showcase.html`，用固定数据显示应用布局和各组件的各种状态 | 不进构建产物：`vite build` 只打包 `index.html` |
-| `apps/web/vite.config.ts` | Vite 配置；开发时把 `/api` 转给本地后端 | 无 |
+| `apps/web/vite.config.ts` | Vite 配置；开发时把 `/api/`、`/f/`、`/dl/` 转给本地后端 | 无 |
 | `config.example.toml` | 配置文件示例，列出全部配置键和默认值 | 与 `apps/server/src/config/schema.ts` 一致 |
 | `scripts/dev.mjs` | `pnpm dev`：首次运行生成 `dev.local/`，同时启动后端和前端开发服务器；`pnpm dev:passwd` 为开发配置设置密码 | 无 |
 | `scripts/seed-dev-files.mjs` | `pnpm dev:seed`：在 `dev.local/files/demo/` 生成演示文件 | 每次运行先删掉整个 `demo/`，只写这个文件夹 |

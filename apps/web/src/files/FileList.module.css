@@ -127,6 +127,20 @@
   color: var(--color-text-muted);
 }
 
+.body .emptyRow:hover {
+  background: none;
+}
+
+.empty {
+  display: flex;
+  grid-column: 1 / -1;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 6rem;
+  color: var(--color-text-muted);
+}
+
 /* 窄屏只留复选框和名称列，修改时间和大小显示在名称下面一行；时间的宽度固定，放在前面各行对齐。 */
 @media (max-width: 40rem) {
   .row {

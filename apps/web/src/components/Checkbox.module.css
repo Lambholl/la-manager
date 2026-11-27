@@ -7,7 +7,7 @@
   width: 1.375rem;
   height: 1.375rem;
   padding: 0;
-  border: 1px solid var(--color-control-border);
+  border: none;
   border-radius: var(--radius-xs);
   background: var(--color-surface-sunken);
   box-shadow:
@@ -15,18 +15,11 @@
     inset -2px -2px 3px var(--color-shadow-light);
   color: var(--color-on-accent);
   cursor: pointer;
-  transition:
-    border-color 120ms ease,
-    background-color 120ms ease;
-}
-
-.root:hover {
-  border-color: var(--color-accent-text);
+  transition: background-color 120ms ease;
 }
 
 .root[data-checked],
 .root[data-indeterminate] {
-  border-color: var(--color-accent);
   background: var(--color-accent);
   box-shadow: var(--shadow-accent-pressed);
 }

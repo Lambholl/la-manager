@@ -8,12 +8,13 @@ import { ContextMenu } from '../components/ContextMenu.tsx'
 import { DropdownMenu } from '../components/DropdownMenu.tsx'
 import { IconButton } from '../components/IconButton.tsx'
 import { SegmentedControl } from '../components/SegmentedControl.tsx'
+import { StatusPanel } from '../components/StatusPanel.tsx'
 import { TextField } from '../components/TextField.tsx'
 import { FileGrid } from '../files/FileGrid.tsx'
 import { FileList } from '../files/FileList.tsx'
 import type { SortState } from '../files/FileList.tsx'
-import { FolderStatus } from '../files/FolderStatus.tsx'
 import { SelectionBar } from '../files/SelectionBar.tsx'
+import { sortEntries } from '../files/sort-entries.ts'
 import { useTranslate } from '../i18n/translate-context.ts'
 import { AppShell } from '../layout/AppShell.tsx'
 import { Breadcrumbs } from '../layout/Breadcrumbs.tsx'
@@ -31,23 +32,6 @@ export interface LayoutDemoProps {
   folderState: FolderDemoState
 }
 
-// 展示用的简单排序：文件夹在前，再按排序列比较，名称按 UTF-16 码元比较。
-function sortEntries(entries: readonly Entry[], sort: SortState): Entry[] {
-  const direction = sort.direction === 'ascending' ? 1 : -1
-  return [...entries].sort((a, b) => {
-    if ((a.kind === 'directory') !== (b.kind === 'directory')) {
-      return a.kind === 'directory' ? -1 : 1
-    }
-    if (sort.key === 'size') {
-      return (a.size - b.size) * direction
-    }
-    if (sort.key === 'modified') {
-      return (a.modifiedAtMs - b.modifiedAtMs) * direction
-    }
-    return (a.name < b.name ? -1 : a.name > b.name ? 1 : 0) * direction
-  })
-}
-
 /** 用固定数据拼出应用的文件页面：侧栏、顶栏、选中条、列表或网格视图。 */
 export function LayoutDemo({ folderState }: LayoutDemoProps): ReactElement {
   const t = useTranslate()
@@ -63,11 +47,15 @@ export function LayoutDemo({ folderState }: LayoutDemoProps): ReactElement {
 
   const entries = useMemo(
     () =>
-      sortEntries(
-        SAMPLE_ENTRIES.filter((entry) => entry.name.toLowerCase().includes(query.toLowerCase())),
-        sort,
-      ),
-    [query, sort],
+      folderState === 'empty'
+        ? []
+        : sortEntries(
+            SAMPLE_ENTRIES.filter((entry) =>
+              entry.name.toLowerCase().includes(query.toLowerCase()),
+            ),
+            sort,
+          ),
+    [folderState, query, sort],
   )
   const entryMenu = createEntryMenu(t, (label) => toastManager.add({ title: label }))
 
@@ -81,14 +69,15 @@ export function LayoutDemo({ folderState }: LayoutDemoProps): ReactElement {
   }
 
   function renderContent(): ReactElement {
-    if (folderState === 'loading' || folderState === 'empty') {
-      return <FolderStatus status={folderState} />
+    if (folderState === 'loading') {
+      return <StatusPanel status="loading" />
     }
     if (folderState === 'error') {
       return (
-        <FolderStatus
+        <StatusPanel
           status="error"
-          errorCode="PERMISSION_DENIED"
+          title={t('folderLoadFailed')}
+          detail={t('errorPermissionDenied')}
           onRetry={() => toastManager.add({ title: t('retry') })}
         />
       )
@@ -98,6 +87,13 @@ export function LayoutDemo({ folderState }: LayoutDemoProps): ReactElement {
       selectedNames,
       onSelectionChange: setSelectedNames,
       onOpen: handleOpen,
+      onOpenParent:
+        segments.length === 0
+          ? undefined
+          : () => {
+              setSegments(segments.slice(0, -1))
+              setSelectedNames(new Set())
+            },
     }
     return (
       <ContextMenu entries={entryMenu}>

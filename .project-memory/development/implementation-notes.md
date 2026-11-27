@@ -1,7 +1,7 @@
 ---
 doc_type: implementation-notes
 status: active
-updated: 2026-11-27
+updated: 2026-11-28
 tags: [实现]
 ---
 
@@ -49,3 +49,7 @@ tags: [实现]
 | Base UI 组件当作 `render` 元素 | `Button`、`IconButton` 把其余属性和 `ref` 传给 `<button>`，可以放进 Base UI 的 `render`（如 `Menu.Trigger render={<IconButton />}`）；`IconButton` 自己再套一层 `Tooltip.Trigger` | Base UI 通过 `render` 把交互属性合并到元素上 | `apps/web/src/components/` |
 | 列表的粘性列标题 | 粘性定位放在列标题的 `rowgroup` 上；`AppShell` 内容区顶部没有内边距 | 粘性元素只在父元素范围内停住，滚动容器顶部的内边距会让滚动的行从列标题上方露出 | `apps/web/src/files/FileList.module.css`、`apps/web/src/layout/AppShell.module.css` |
 | 选中条浮在内容区上 | 选中条经 `AppShell` 的 `overlay` 绝对定位在滚动容器外，内容区同时加大底部内边距 | 放进内容区的文档流会在勾选时把列表整体下推；底部内边距让滚到底时最后几行不被盖住，加在末尾不移动可见内容 | `apps/web/src/layout/AppShell.tsx`、`apps/web/src/layout/AppShell.module.css`、`apps/web/src/files/SelectionBar.tsx` |
+| 浏览页地址的解码 | 浏览页从未解码的 `location.pathname`（wouter 的 `usePathname`）逐段 `decodeURIComponent`，不用 wouter 的路由参数 | wouter 匹配前对整个路径做 `decodeURI`，名称里的 `%25` 会先变成 `%`，再逐段解码就错了 | `apps/web/src/routes.ts`、`apps/web/src/App.tsx` |
+| 路由里的跳转 | `Redirect` 以目标地址作 `key` | wouter 的 `Switch` 在路由之间复用同一个组件实例，`Redirect` 只在挂载时跳转一次，不加 `key` 时从登录页转到 `/` 后不再转到根目录 | `apps/web/src/App.tsx` |
+| 会话失效的发现 | 管理员身份的请求得到 401 或 404 时重新读取会话，变成访客才转到登录页 | 会话失效后后端按访客处理：写操作返回 401，私有根目录返回 404；只看 401 发现不了浏览时的失效 | `apps/web/src/api/api-client.ts`、`apps/web/src/session/SessionProvider.tsx` |
+| 输入框的焦点和校验失败 | 输入框不画描边，聚焦时在凹陷阴影外叠 `--shadow-focus-glow`；校验失败（`TextField` 的 `isInvalid`）时换成 `--shadow-sunken-invalid`：两道内阴影用 `color-mix()` 混入红色，另加一圈从四边向内渐淡的强调色。`<input>` 用两级选择器 `.input:focus-visible` 去掉全局焦点环 | `base.css` 在组件样式之后加载，同优先级的全局 `:focus-visible` 会盖过组件里的 `outline: none` | `apps/web/src/components/TextField.module.css`、`apps/web/src/styles/theme.css` |

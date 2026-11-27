@@ -1,5 +1,5 @@
 import type { Entry } from '@la-manager/shared'
-import { ArrowDown, ArrowUp, Link2 } from 'lucide-react'
+import { ArrowDown, ArrowUp, FolderOpen, FolderUp, Link2 } from 'lucide-react'
 import type { ReactElement } from 'react'
 import { Checkbox } from '../components/Checkbox.tsx'
 import { formatDateTime, formatSize } from '../format.ts'
@@ -26,6 +26,8 @@ export interface FileViewProps {
   onSelectionChange: (selectedNames: ReadonlySet<string>) => void
   /** 点击条目名称时触发。 */
   onOpen: (entry: Entry) => void
+  /** 传入时在最前面显示 `..`，点击时触发；在根目录本身时不传。 */
+  onOpenParent?: (() => void) | undefined
 }
 
 /** FileList 的参数。 */
@@ -51,12 +53,16 @@ function toggleName(names: ReadonlySet<string>, name: string, checked: boolean):
   return next
 }
 
-/** 以表格显示文件夹里的条目：复选框、图标和名称、大小、修改时间，列标题可以排序。 */
+/**
+ * 以表格显示文件夹里的条目：复选框、图标和名称、大小、修改时间，列标题可以排序。
+ * 文件夹为空时在表格里显示提示。
+ */
 export function FileList({
   entries,
   selectedNames,
   onSelectionChange,
   onOpen,
+  onOpenParent,
   sort,
   onSortChange,
 }: FileListProps): ReactElement {
@@ -97,6 +103,7 @@ export function FileList({
               label={t('selectAll')}
               checked={entries.length > 0 && selectedCount === entries.length}
               indeterminate={selectedCount > 0 && selectedCount < entries.length}
+              disabled={entries.length === 0}
               onCheckedChange={(checked) =>
                 onSelectionChange(new Set(checked ? entries.map((entry) => entry.name) : []))
               }
@@ -122,6 +129,33 @@ export function FileList({
         </div>
       </div>
       <div role="rowgroup" className={styles.body}>
+        {onOpenParent === undefined ? null : (
+          <div role="row" className={styles.row}>
+            <div role="cell" className={styles.checkCell} />
+            <div role="cell" className={styles.cell}>
+              <button
+                type="button"
+                className={`${styles.name} ${styles.directory}`}
+                aria-label={t('parentFolder')}
+                title={t('parentFolder')}
+                onClick={onOpenParent}
+              >
+                <FolderUp size={20} aria-hidden />
+                <span className={styles.label}>..</span>
+              </button>
+            </div>
+            <div role="cell" className={styles.numeric} />
+            <div role="cell" className={styles.numeric} />
+          </div>
+        )}
+        {entries.length === 0 ? (
+          <div role="row" className={`${styles.row} ${styles.emptyRow}`}>
+            <div role="cell" aria-colspan={4} className={styles.empty}>
+              <FolderOpen size={20} aria-hidden />
+              {t('folderEmpty')}
+            </div>
+          </div>
+        ) : null}
         {entries.map((entry) => {
           const isSelected = selectedNames.has(entry.name)
           const size = entry.kind === 'file' ? formatSize(entry.size) : ''

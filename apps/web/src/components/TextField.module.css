@@ -20,12 +20,20 @@
   background: var(--color-surface-sunken);
   box-shadow: var(--shadow-sunken);
   color: var(--color-text-muted);
+  transition: box-shadow 150ms ease;
 }
 
-/* 焦点环画在外框上，输入框本身不画。 */
-.control:has(input:focus-visible) {
-  outline: 2px solid var(--color-focus-ring);
-  outline-offset: 2px;
+/* 输入框聚焦时不画描边，在凹陷阴影外加一圈强调色的光。 */
+.control:focus-within {
+  box-shadow: var(--shadow-sunken), var(--shadow-focus-glow);
+}
+
+.control[data-invalid] {
+  box-shadow: var(--shadow-sunken-invalid);
+}
+
+.control[data-invalid]:focus-within {
+  box-shadow: var(--shadow-sunken-invalid), var(--shadow-focus-glow);
 }
 
 .input {
@@ -36,6 +44,10 @@
   border: none;
   background: transparent;
   color: var(--color-text);
+}
+
+/* 两级选择器：base.css 在组件样式之后加载，要盖过它给所有可聚焦元素加的焦点环。 */
+.input:focus-visible {
   outline: none;
 }
 

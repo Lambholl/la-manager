@@ -1,4 +1,4 @@
-import { Link2 } from 'lucide-react'
+import { FolderOpen, FolderUp, Link2 } from 'lucide-react'
 import type { ReactElement } from 'react'
 import { Checkbox } from '../components/Checkbox.tsx'
 import { formatSize } from '../format.ts'
@@ -7,12 +7,13 @@ import { FileIcon } from './FileIcon.tsx'
 import type { FileViewProps } from './FileList.tsx'
 import styles from './FileGrid.module.css'
 
-/** 以图标网格显示文件夹里的条目，每格显示图标、名称和文件大小。 */
+/** 以图标网格显示文件夹里的条目，每格显示图标、名称和文件大小；文件夹为空时显示提示。 */
 export function FileGrid({
   entries,
   selectedNames,
   onSelectionChange,
   onOpen,
+  onOpenParent,
 }: FileViewProps): ReactElement {
   const t = useTranslate()
 
@@ -28,6 +29,27 @@ export function FileGrid({
 
   return (
     <ul className={styles.grid}>
+      {onOpenParent === undefined ? null : (
+        <li className={`${styles.tile} ${styles.directory}`}>
+          <button
+            type="button"
+            className={styles.open}
+            aria-label={t('parentFolder')}
+            title={t('parentFolder')}
+            onClick={onOpenParent}
+          >
+            <FolderUp size={40} className={styles.icon} aria-hidden />
+            <span className={styles.name}>..</span>
+            <span className={styles.meta}> </span>
+          </button>
+        </li>
+      )}
+      {entries.length === 0 ? (
+        <li className={styles.empty}>
+          <FolderOpen size={20} aria-hidden />
+          {t('folderEmpty')}
+        </li>
+      ) : null}
       {entries.map((entry) => {
         const isSelected = selectedNames.has(entry.name)
         return (

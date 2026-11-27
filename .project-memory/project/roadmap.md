@@ -3,7 +3,7 @@ doc_type: roadmap
 status: active
 id_prefix: M
 id_high_water: 4
-updated: 2026-11-27
+updated: 2026-11-28
 tags: [路线图]
 ---
 
@@ -27,4 +27,4 @@ tags: [路线图]
 
 | 优先级 | 事项 | 依赖 | 状态 |
 | --- | --- | --- | --- |
-| 1 | M-003 前端，主题、基础组件和布局已完成，按[工作包](../development/work-packages.md) WP-011 到 WP-015 的顺序做 | 无 | active |
+| 1 | M-003 前端，主题、基础组件、布局、应用框架和登录已完成，按[工作包](../development/work-packages.md) WP-012 到 WP-015 的顺序做 | 无 | active |

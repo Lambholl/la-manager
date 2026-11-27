@@ -1,5 +1,5 @@
 // 在开发用的根目录里生成演示文件：dev.local/files/demo/。每次运行先删掉整个 demo 文件夹再重新生成。
-// 内容覆盖界面要检查的情况：各种文件类型、中日文和超长文件名、深层路径、空文件夹、上万个条目的文件夹、
+// 内容覆盖界面要检查的情况：各种文件类型、中日文和超长文件名、带 %、#、? 的名称、深层路径、空文件夹、上万个条目的文件夹、
 // 符号链接（含目标不存在的）、FIFO、大文件，以及带脚本的 Markdown（检查预览不执行脚本）。
 import { execFileSync } from 'node:child_process'
 import { mkdir, rm, symlink, truncate, utimes, writeFile } from 'node:fs/promises'
@@ -148,6 +148,7 @@ const FILES = {
   '文档/report.pdf': createPdf('lambda-manager demo PDF'),
   '文档/说明.md': '# 说明\n\n中文文件夹里的文件。\n',
   'projects/la-manager/设计稿/notes.md': '# 设计稿\n\n深层路径，用来检查面包屑。\n',
+  '50% off #1?/说明.txt': '名称里有 %、#、?，检查页面地址的编码。\n',
 }
 
 await rm(DEMO_DIRECTORY, { recursive: true, force: true })

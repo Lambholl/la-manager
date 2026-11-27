@@ -9,14 +9,17 @@ export interface TextFieldProps extends InputHTMLAttributes<HTMLInputElement> {
   isLabelHidden?: boolean
   /** 显示在输入框内左侧的图标。 */
   icon?: ReactNode
+  /** 为 true 时显示校验失败的样式，并给输入框加 `aria-invalid`。默认 false。 */
+  isInvalid?: boolean
   ref?: Ref<HTMLInputElement>
 }
 
-/** 显示带标签的凹陷单行输入框。 */
+/** 显示带标签的凹陷单行输入框，可以显示校验失败的样式。 */
 export function TextField({
   label,
   isLabelHidden = false,
   icon,
+  isInvalid = false,
   id,
   className,
   ...props
@@ -28,9 +31,14 @@ export function TextField({
       <label htmlFor={inputId} className={isLabelHidden ? 'visually-hidden' : styles.label}>
         {label}
       </label>
-      <div className={styles.control}>
+      <div className={styles.control} data-invalid={isInvalid ? '' : undefined}>
         {icon}
-        <input id={inputId} className={styles.input} {...props} />
+        <input
+          id={inputId}
+          className={styles.input}
+          aria-invalid={isInvalid ? true : undefined}
+          {...props}
+        />
       </div>
     </div>
   )

@@ -3,9 +3,12 @@ import { DEFAULT_CONFIG_PATH, ConfigError, loadConfig } from './config/load-conf
 import { loadOrCreateKey, writeKey } from './data-dir/keys.ts'
 import { createApp } from './app.ts'
 import { Sandbox } from './sandbox/sandbox.ts'
+import { hasWebFiles } from './frontend/frontend-routes.ts'
 
 const SESSION_KEY_FILE = 'session.key'
 const DOWNLOAD_LINK_KEY_FILE = 'download-link.key'
+/** 安装布局里前端构建产物的位置。 */
+const DEFAULT_WEB_DIRECTORY = '/usr/lib/la-manager/web'
 
 const configPath = process.env['LA_MANAGER_CONFIG'] ?? DEFAULT_CONFIG_PATH
 const [command] = process.argv.slice(2)
@@ -38,12 +41,18 @@ try {
 }
 // 进行中的上传只保存在内存里，上次运行留下的临时文件都已无法继续。
 await sandbox.clearUploads()
+const webDirectory = process.env['LA_MANAGER_WEB_DIR'] ?? DEFAULT_WEB_DIRECTORY
+const isWebAvailable = await hasWebFiles(webDirectory)
+if (!isWebAvailable) {
+  console.error(`没有找到前端文件 ${webDirectory}/index.html，只提供接口和文件链接。`)
+}
 const { dataDir } = config.server
 const app = createApp(config, {
   sessionKey: await loadOrCreateKey(dataDir, SESSION_KEY_FILE),
   downloadLinkKey: await loadOrCreateKey(dataDir, DOWNLOAD_LINK_KEY_FILE),
   saveDownloadLinkKey: (key) => writeKey(dataDir, DOWNLOAD_LINK_KEY_FILE, key),
   sandbox,
+  ...(isWebAvailable ? { webDirectory } : {}),
 })
 const { listen } = config.server
 await app.listen(

@@ -1,10 +1,8 @@
-import { Toast } from '@base-ui/react/toast'
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { App } from './App.tsx'
-import { Toaster } from './components/Toaster.tsx'
-import { createTranslator, detectLocale } from './i18n/translate.ts'
-import { translateContext } from './i18n/translate-context.ts'
+import { ApiClient } from './api/api-client.ts'
+import { loadLocalePreference } from './i18n/locale-preference.ts'
 import './styles/theme.css'
 import './styles/base.css'
 import { applyThemePreference, loadThemePreference } from './theme/theme-preference.ts'
@@ -13,17 +11,12 @@ const container = document.getElementById('root')
 if (container === null) {
   throw new Error('Missing #root element')
 }
-applyThemePreference(loadThemePreference())
-const locale = detectLocale(navigator.languages)
-const t = createTranslator(locale)
+const locale = loadLocalePreference()
+const theme = loadThemePreference()
 document.documentElement.lang = locale
+applyThemePreference(theme)
 createRoot(container).render(
   <StrictMode>
-    <translateContext.Provider value={t}>
-      <Toast.Provider>
-        <App t={t} />
-        <Toaster />
-      </Toast.Provider>
-    </translateContext.Provider>
+    <App client={new ApiClient()} initialLocale={locale} initialTheme={theme} />
   </StrictMode>,
 )

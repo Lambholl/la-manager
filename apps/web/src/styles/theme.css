@@ -24,11 +24,10 @@
   /* 强调色作文字色。 */
   --color-accent-text: light-dark(#a8390a, #f5a364);
   --color-danger: light-dark(#b42318, #ff8a80);
-  /* 复选框等小控件的描边，与底色的对比度不低于 3:1（WCAG 1.4.11）。 */
-  --color-control-border: light-dark(#857a6e, #8f8477);
   --color-selected: light-dark(rgb(194 65 12 / 12%), rgb(240 137 58 / 16%));
   --color-backdrop: light-dark(rgb(58 51 44 / 35%), rgb(0 0 0 / 55%));
   --color-focus-ring: var(--color-accent);
+  --color-focus-glow: light-dark(rgb(194 65 12 / 45%), rgb(240 137 58 / 50%));
 
   /* 凸起：按钮、卡片。 */
   --shadow-raised: 6px 6px 14px var(--color-shadow-dark), -6px -6px 14px var(--color-shadow-light);
@@ -42,6 +41,13 @@
   --shadow-pressed:
     inset 2px 2px 5px var(--color-shadow-dark), inset -2px -2px 5px var(--color-shadow-light);
   --shadow-accent-pressed: inset 2px 2px 5px rgb(0 0 0 / 28%);
+  /* 输入框聚焦时的光，叠在 --shadow-sunken 外面。 */
+  --shadow-focus-glow: 0 0 0 2px var(--color-focus-glow), 0 0 12px var(--color-focus-glow);
+  /* 校验失败的输入框：--shadow-sunken 的两道内阴影混入红色，再加一圈从四边向内渐淡的强调色。 */
+  --shadow-sunken-invalid:
+    inset 3px 3px 6px color-mix(in srgb, #e9524e 20%, var(--color-shadow-dark)),
+    inset -3px -3px 6px color-mix(in srgb, #e9524e 20%, var(--color-shadow-light)),
+    inset 0 0 5px var(--color-focus-glow);
   /* 浮层：菜单、对话框、提示。 */
   --shadow-popup: 10px 10px 24px var(--color-shadow-dark), -6px -6px 16px var(--color-shadow-light);
 

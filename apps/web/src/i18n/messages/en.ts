@@ -3,14 +3,11 @@ import type { Messages } from '../translate.ts'
 /** 英语文案表。 */
 export const en: Messages = {
   appName: 'λ-manager',
-  serverStatusChecking: 'Connecting to server',
-  serverStatusOk: 'Connected to server',
-  serverStatusFailed: 'Cannot connect to server',
-
   cancel: 'Cancel',
   close: 'Close',
   retry: 'Retry',
-  errorCode: (code) => `Error code: ${code}`,
+  loading: 'Loading',
+  appLoadFailed: 'Cannot open λ-manager',
 
   navigation: 'Navigation',
   openNavigation: 'Open navigation',
@@ -48,7 +45,7 @@ export const en: Messages = {
   delete: 'Delete',
   linkCopied: 'Link copied',
 
-  folderLoading: 'Loading',
+  parentFolder: 'Parent folder',
   folderEmpty: 'This folder is empty',
   folderLoadFailed: 'Could not load this folder',
 
@@ -73,4 +70,54 @@ export const en: Messages = {
   themeSystem: 'System',
   themeLight: 'Light',
   themeDark: 'Dark',
+
+  logIn: 'Log in',
+  logOut: 'Log out',
+  logOutFailed: 'Cannot log out',
+  username: 'Username',
+  password: 'Password',
+  keepLoggedIn: 'Keep me logged in',
+  loginFieldsRequired: 'Enter your username and password',
+  browsePublicFiles: 'Browse public files',
+  language: 'Language',
+  account: 'Account',
+  loggedInAs: (username) => `Logged in as ${username}`,
+  notLoggedIn: 'Not logged in. Only public files are available.',
+  pageNotFound: 'Page not found',
+  backToHome: 'Back to home',
+
+  errorInvalidRequest: 'The request is not valid',
+  errorUnauthorized: 'You need to log in',
+  errorCsrfRejected: 'This page has expired. Reload it and try again',
+  errorNotFound: 'The file or folder does not exist, or you do not have access to it',
+  errorNotADirectory: 'This is not a folder',
+  errorNotAFile: 'This is not a regular file',
+  errorPathExcluded: 'This location is not accessible',
+  errorAlreadyExists: 'A file or folder with the same name already exists',
+  errorCrossDevice: 'The source and destination are on different file systems',
+  errorTargetInsideSource: 'A folder cannot be moved or copied into itself',
+  errorSourceInsideTarget: 'The item to overwrite contains the item being moved or copied',
+  errorContainsExcluded: 'The folder contains items that are not accessible',
+  errorPermissionDenied: 'The service does not have permission to read or write this location',
+  errorFileTooLarge: 'The file exceeds the size limit',
+  errorNotText: 'This file is not UTF-8 text and cannot be edited',
+  errorFileModified: 'The file has changed since it was opened',
+  errorUploadOffsetMismatch: 'The upload progress does not match the server',
+  errorUploadBusy: 'The server is still writing the previous part',
+  errorRangeNotSatisfiable: 'The requested range is beyond the end of the file',
+  errorInvalidDownloadLink: 'The download link is invalid or has expired',
+  errorInvalidCredentials: 'Incorrect username or password',
+  errorPasswordNotSet: 'No password is set yet. Run la-manager passwd on the server first',
+  errorInternal: 'The server ran into an error',
+  errorRateLimited: (seconds) =>
+    seconds === null
+      ? 'Too many requests. Try again later'
+      : `Too many requests. Try again in ${seconds} s`,
+  errorLoginRateLimited: (seconds) =>
+    seconds === null
+      ? 'Too many failed login attempts. Try again later'
+      : `Too many failed login attempts. Try again in ${seconds} s`,
+  errorNetwork: 'Cannot connect to the server',
+  errorHttpStatus: (status) => `Request failed (HTTP ${status})`,
+  errorUnexpected: 'An unexpected error occurred',
 }

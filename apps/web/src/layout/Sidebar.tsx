@@ -1,5 +1,5 @@
 import type { RootsResponse } from '@la-manager/shared'
-import { HardDrive, Settings, Trash } from 'lucide-react'
+import { HardDrive, LogIn, Settings, Trash } from 'lucide-react'
 import type { ReactElement } from 'react'
 import { useTranslate } from '../i18n/translate-context.ts'
 import styles from './Sidebar.module.css'
@@ -17,9 +17,11 @@ export interface SidebarProps {
   canOpenTrash?: boolean
   onSelectRoot: (rootName: string) => void
   onSelectPage: (page: Exclude<SidebarPage, 'files'>) => void
+  /** 传入时显示登录入口，点击时触发。 */
+  onLogIn?: (() => void) | undefined
 }
 
-/** 显示应用名、根目录列表，以及回收站和设置的入口。 */
+/** 显示应用名、根目录列表，以及回收站、设置和登录的入口。 */
 export function Sidebar({
   roots,
   page,
@@ -27,6 +29,7 @@ export function Sidebar({
   canOpenTrash = true,
   onSelectRoot,
   onSelectPage,
+  onLogIn,
 }: SidebarProps): ReactElement {
   const t = useTranslate()
   return (
@@ -81,6 +84,14 @@ export function Sidebar({
             <span className={styles.label}>{t('settings')}</span>
           </button>
         </li>
+        {onLogIn === undefined ? null : (
+          <li>
+            <button type="button" className={styles.item} onClick={onLogIn}>
+              <LogIn size={18} aria-hidden />
+              <span className={styles.label}>{t('logIn')}</span>
+            </button>
+          </li>
+        )}
       </ul>
     </div>
   )

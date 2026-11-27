@@ -3,14 +3,11 @@ import type { Messages } from '../translate.ts'
 /** 日语文案表。 */
 export const ja: Messages = {
   appName: 'λ-manager',
-  serverStatusChecking: 'サーバーに接続しています',
-  serverStatusOk: 'サーバーに接続しました',
-  serverStatusFailed: 'サーバーに接続できません',
-
   cancel: 'キャンセル',
   close: '閉じる',
   retry: '再試行',
-  errorCode: (code) => `エラーコード：${code}`,
+  loading: '読み込み中',
+  appLoadFailed: 'λ-manager を開けません',
 
   navigation: 'ナビゲーション',
   openNavigation: 'ナビゲーションを開く',
@@ -48,7 +45,7 @@ export const ja: Messages = {
   delete: '削除',
   linkCopied: 'リンクをコピーしました',
 
-  folderLoading: '読み込み中',
+  parentFolder: '上のフォルダー',
   folderEmpty: 'このフォルダーは空です',
   folderLoadFailed: 'このフォルダーを読み込めません',
 
@@ -72,4 +69,55 @@ export const ja: Messages = {
   themeSystem: 'システムに合わせる',
   themeLight: 'ライト',
   themeDark: 'ダーク',
+
+  logIn: 'ログイン',
+  logOut: 'ログアウト',
+  logOutFailed: 'ログアウトできません',
+  username: 'ユーザー名',
+  password: 'パスワード',
+  keepLoggedIn: 'ログインしたままにする',
+  loginFieldsRequired: 'ユーザー名とパスワードを入力してください',
+  browsePublicFiles: '公開ファイルを見る',
+  language: '表示言語',
+  account: 'アカウント',
+  loggedInAs: (username) => `${username} としてログイン中`,
+  notLoggedIn: 'ログインしていません。公開ファイルのみ閲覧できます。',
+  pageNotFound: 'ページが見つかりません',
+  backToHome: 'ホームに戻る',
+
+  errorInvalidRequest: 'リクエストの内容が正しくありません',
+  errorUnauthorized: 'ログインが必要です',
+  errorCsrfRejected: 'ページの有効期限が切れました。再読み込みしてからやり直してください',
+  errorNotFound: 'ファイルまたはフォルダーが存在しないか、アクセス権がありません',
+  errorNotADirectory: 'フォルダーではありません',
+  errorNotAFile: '通常のファイルではありません',
+  errorPathExcluded: 'この場所にはアクセスできません',
+  errorAlreadyExists: '同じ名前のファイルまたはフォルダーがあります',
+  errorCrossDevice: '移動元と移動先が別のファイルシステムにあります',
+  errorTargetInsideSource: 'フォルダーをそれ自身の中に移動またはコピーすることはできません',
+  errorSourceInsideTarget: '上書きする項目に、移動またはコピー中の項目が含まれています',
+  errorContainsExcluded: 'フォルダー内にアクセスできない内容があります',
+  errorPermissionDenied: 'サービスにこの場所を読み書きする権限がありません',
+  errorFileTooLarge: 'ファイルがサイズの上限を超えています',
+  errorNotText: 'このファイルは UTF-8 テキストではないため編集できません',
+  errorFileModified: 'ファイルは開いた後に変更されています',
+  errorUploadOffsetMismatch: 'アップロードの進捗がサーバーと一致しません',
+  errorUploadBusy: 'サーバーが前のデータをまだ書き込んでいます',
+  errorRangeNotSatisfiable: '要求された範囲がファイルサイズを超えています',
+  errorInvalidDownloadLink: 'ダウンロードリンクが無効か、期限切れです',
+  errorInvalidCredentials: 'ユーザー名またはパスワードが違います',
+  errorPasswordNotSet:
+    'パスワードが設定されていません。サーバーで la-manager passwd を実行してください',
+  errorInternal: 'サーバーでエラーが発生しました',
+  errorRateLimited: (seconds) =>
+    seconds === null
+      ? 'リクエストが多すぎます。しばらくしてからやり直してください'
+      : `リクエストが多すぎます。${seconds} 秒後にやり直してください`,
+  errorLoginRateLimited: (seconds) =>
+    seconds === null
+      ? 'ログインの失敗が多すぎます。しばらくしてからやり直してください'
+      : `ログインの失敗が多すぎます。${seconds} 秒後にやり直してください`,
+  errorNetwork: 'サーバーに接続できません',
+  errorHttpStatus: (status) => `リクエストに失敗しました（HTTP ${status}）`,
+  errorUnexpected: '予期しないエラーが発生しました',
 }

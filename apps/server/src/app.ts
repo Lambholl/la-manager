@@ -20,6 +20,7 @@ import { registerTrashRoutes } from './routes/trash.ts'
 import { registerUploadRoutes } from './routes/uploads.ts'
 import { SandboxError } from './sandbox/errors.ts'
 import type { Sandbox } from './sandbox/sandbox.ts'
+import { isPageRequest, registerWebRoutes, sendIndexPage } from './frontend/frontend-routes.ts'
 
 /** createApp 的运行依赖。 */
 export interface AppOptions {
@@ -37,6 +38,8 @@ export interface AppOptions {
   readonly writeAuthLog?: (line: string) => void
   /** 是否输出 Fastify 的请求日志；默认输出。 */
   readonly isRequestLogEnabled?: boolean
+  /** 前端构建产物的目录，须含 index.html；不写时只提供接口和文件链接。 */
+  readonly webDirectory?: string
 }
 
 /** 按配置创建 Fastify 实例并注册认证和路由；监听和关闭由调用方负责。 */
@@ -70,8 +73,12 @@ export function createApp(config: Config, options: AppOptions): FastifyInstance 
     request.log.error(error)
     return reply.code(500).send({ code: 'INTERNAL_ERROR' } satisfies ErrorResponse)
   })
-  app.setNotFoundHandler((_request, reply) =>
-    reply.code(404).send({ code: 'NOT_FOUND' } satisfies ErrorResponse),
+  const { webDirectory } = options
+  app.setNotFoundHandler((request, reply) =>
+    // 前端的页面地址（如 /browse/files/docs）没有对应的路由，返回 index.html 由前端处理。
+    webDirectory !== undefined && isPageRequest(request)
+      ? sendIndexPage(reply, webDirectory)
+      : reply.code(404).send({ code: 'NOT_FOUND' } satisfies ErrorResponse),
   )
 
   if (!config.visitor.allowIndexing) {
@@ -108,5 +115,8 @@ export function createApp(config: Config, options: AppOptions): FastifyInstance 
       return key
     },
   })
+  if (webDirectory !== undefined) {
+    registerWebRoutes(app, webDirectory)
+  }
   return app
 }

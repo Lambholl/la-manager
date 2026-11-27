@@ -20,7 +20,7 @@ pnpm dev
 ```
 
 - 后端监听 `127.0.0.1:8080`，修改源码后自动重启。
-- 前端开发服务器在 `http://localhost:5173`，`/api` 请求转给后端。
+- 前端开发服务器在 `http://localhost:5173`，`/api/`、`/f/`、`/dl/` 的请求转给后端。
 - 第一次运行时生成 `dev.local/`：`config.toml` 是开发用配置，`files/` 是唯一的根目录，`data/` 是数据目录。这个目录不进 Git，可以随意修改；删掉后下次运行重新生成。
 
 开发配置一开始没有密码，登录前先设置：
@@ -31,13 +31,15 @@ pnpm dev:passwd
 
 改密码后重启 `pnpm dev`，新密码才生效。配置文件各键的含义见 `config.example.toml`。
 
+运行过 `pnpm build` 后，后端也在 `http://127.0.0.1:8080` 提供构建好的前端页面，可以检查直接打开或刷新页面地址的情况。前端文件只在后端启动时检查，构建后要重启 `pnpm dev`。
+
 生成演示文件：
 
 ```bash
 pnpm dev:seed
 ```
 
-演示文件放在 `dev.local/files/demo/`，包括各种文件类型、中日文和超长文件名、上万个文件的文件夹、符号链接和一个 64 MiB 的大文件。每次运行会先删掉整个 `demo/` 再重新生成，不要在里面放自己的文件。
+演示文件放在 `dev.local/files/demo/`，包括各种文件类型、中日文和超长文件名、名称里有 `%`、`#`、`?` 的文件夹、空文件夹、上万个文件的文件夹、符号链接和一个 64 MiB 的大文件。每次运行会先删掉整个 `demo/` 再重新生成，不要在里面放自己的文件。
 
 ## 组件展示页
 
@@ -55,5 +57,5 @@ pnpm dev:seed
 
 `pnpm build` 生成：
 
-- `apps/server/out/la-manager.mjs`：后端和全部依赖打成的单个文件，用 `LA_MANAGER_CONFIG=<配置文件> node apps/server/out/la-manager.mjs` 运行
+- `apps/server/out/la-manager.mjs`：后端和全部依赖打成的单个文件，用 `LA_MANAGER_CONFIG=<配置文件> node apps/server/out/la-manager.mjs` 运行。前端文件默认从 `/usr/lib/la-manager/web/` 读取，用环境变量 `LA_MANAGER_WEB_DIR` 指定别的目录；目录里没有 `index.html` 时只提供接口和文件链接
 - `apps/web/dist/`：前端静态文件
