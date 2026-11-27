@@ -16,7 +16,7 @@ tags: [架构]
 
 ## 摘要
 
-本文是目标设计。已实现：配置读取、`/api/health`、前端骨架；其余见[模块状态](../development/module-status.md)。
+本文是目标设计。已实现：配置读取、`/api/health`、路径沙箱、前端骨架；其余见[模块状态](../development/module-status.md)。
 
 λ-manager 是一个 Node 进程：Fastify 同时提供 `/api/` 下的 JSON 接口和前端静态文件。前端是 React 单页应用，构建产物随可执行文件一起安装。反向代理把子域名的全部请求转给这个进程，进程监听 Unix socket 或 TCP 地址。
 

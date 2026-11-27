@@ -25,7 +25,7 @@ tags: [索引]
 | 目标、术语、路线图 | `project/` |
 | 需求、范围、约束、开放问题 | `requirements/` |
 | 架构、接口、数据流、决定 | `architecture/`、`decisions/` |
-| 实现、代码位置、已知问题、风险 | `development/` |
+| 实现、工作包、代码位置、已知问题、风险 | `development/` |
 | 写或改代码 | `standards/coding.md`，以及 `development/code-map.md` 里相关路径的约定 |
 | 测试、验收 | `standards/testing.md`、`testing/` |
 | 写文档 | `standards/writing.md`、`project/glossary.md` |
@@ -49,6 +49,7 @@ tags: [索引]
 | `development/known-issues.md` | 已知问题 | active | 已知问题 |
 | `development/module-status.md` | 模块状态 | active | 模块状态 |
 | `development/risks.md` | 风险 | active | 风险 |
+| `development/work-packages.md` | 工作包登记 | active | 工作包 |
 | `project/charter.md` | 项目章程 | active | 目标 |
 | `project/glossary.md` | 术语表 | active | 术语 |
 | `project/roadmap.md` | 路线图 | active | 路线图 |

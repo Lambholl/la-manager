@@ -15,6 +15,8 @@ tags: [代码地图]
 | `apps/server/src/main.ts` | 后端入口：读取配置、监听、收到 `SIGINT`/`SIGTERM` 时关闭 | 无 |
 | `apps/server/src/app.ts` | 创建 Fastify 实例并注册路由 | 无 |
 | `apps/server/src/config/` | 配置文件的结构（zod）和读取 | 配置键名改动时同步 `config.example.toml`；本目录可以导入 `node:fs`（ESLint 登记的例外） |
+| `apps/server/src/sandbox/` | 路径沙箱：根目录名加相对路径解析成真实路径，检查越界和排除规则，列目录，打开文件 | 根目录内的文件系统访问都经过 `Sandbox`；本目录是 `apps/server/src` 里唯一可以导入 `node:fs` 的业务目录 |
+| `apps/server/test/` | 后端长期测试 | 只用系统临时目录里的合成数据 |
 | `apps/server/scripts/build.mjs` | 用 esbuild 把后端打成 `apps/server/out/la-manager.mjs` | 无 |
 | `apps/web/src/main.tsx` | 前端入口：选择界面语言并挂载 `App` | 无 |
 | `apps/web/src/i18n/` | 语言包和翻译函数 | `messages/zh.ts` 是基准，`ja.ts`、`en.ts` 以 `Messages` 类型声明 |

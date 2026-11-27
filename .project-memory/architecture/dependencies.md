@@ -12,15 +12,15 @@ tags: [依赖]
 | 依赖 | 用途 | 约束 | 风险 |
 | --- | --- | --- | --- |
 | Fastify | HTTP 服务 | 见 [ADR-0002](../decisions/ADR-0002-tech-stack-and-workspace.md)；已安装 | 无 |
-| `@fastify/multipart`、`@fastify/static`、`@fastify/cookie` | 流式上传、静态文件、cookie | 未安装，M2 引入 | 无 |
+| `@fastify/multipart`、`@fastify/static`、`@fastify/cookie` | 流式上传、静态文件、cookie | 未安装，M-002 引入 | 无 |
 | zod | 接口 schema 和配置校验 | 版本写在 `pnpm-workspace.yaml` 的 `catalog`；已安装 | 无 |
 | smol-toml | 解析配置文件 | 纯 JavaScript，MIT；已安装 | 无 |
 | React、Vite | 前端 | 已安装 | 无 |
-| Base UI | 无样式交互控件 | 见 [ADR-0003](../decisions/ADR-0003-ui-headless-components-and-editor.md)；未安装，M3 引入 | R-002 |
-| TanStack Table、TanStack Virtual | 文件列表和虚拟滚动 | 未安装，M3 引入 | 无 |
-| CodeMirror 6、`@replit/codemirror-vscode-keymap` | 文本编辑器和 VS Code 键位 | 语言高亮按需加载；未安装，M3 引入 | 无 |
-| zip 打包、zip 与 tar 解压库 | REQ-003、REQ-005 | 必须支持流式读写；纯 JavaScript 实现；M2 选型 | 无 |
-| `ignore` | 按 `.gitignore` 语法匹配排除规则 | 见 [ADR-0006](../decisions/ADR-0006-file-access-boundary.md)；未安装，M2 引入 | 无 |
-| `@yao-pkg/pkg` | 打包内嵌 Node 的可执行文件 | 开发依赖；见 [ADR-0005](../decisions/ADR-0005-deb-packaging-with-embedded-node.md)；未安装，M4 引入。Node 24 的基础二进制约 75 MB，首次打包时从 GitHub 下载并缓存在本机 | 无 |
+| Base UI | 无样式交互控件 | 见 [ADR-0003](../decisions/ADR-0003-ui-headless-components-and-editor.md)；未安装，M-003 引入 | R-002 |
+| TanStack Table、TanStack Virtual | 文件列表和虚拟滚动 | 未安装，M-003 引入 | 无 |
+| CodeMirror 6、`@replit/codemirror-vscode-keymap` | 文本编辑器和 VS Code 键位 | 语言高亮按需加载；未安装，M-003 引入 | 无 |
+| zip 打包、zip 与 tar 解压库 | REQ-003、REQ-005 | 必须支持流式读写；纯 JavaScript 实现；M-002 选型 | 无 |
+| `ignore` | 按 `.gitignore` 语法匹配排除规则 | 见 [ADR-0006](../decisions/ADR-0006-file-access-boundary.md)；已安装 | 无 |
+| `@yao-pkg/pkg` | 打包内嵌 Node 的可执行文件 | 开发依赖；见 [ADR-0005](../decisions/ADR-0005-deb-packaging-with-embedded-node.md)；未安装，M-004 引入。Node 24 的基础二进制约 75 MB，首次打包时从 GitHub 下载并缓存在本机 | 无 |
 | esbuild | 后端打包成单文件 | 开发依赖；已安装 | 无 |
 | TypeScript | 类型检查 | 停在 5.x：typescript-eslint 依赖 TypeScript 的 JavaScript API，7.x（原生实现）不提供 | 无 |

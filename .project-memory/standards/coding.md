@@ -7,7 +7,7 @@ tags: [编码规范]
 
 # 编码约定
 
-`coding-standards` 技能的项目取值和差异。通用规则见该技能，这里不重复。工具配置在工程骨架阶段（[路线图](../project/roadmap.md) M1）创建，参照 galgame-savedata-sync 的同名文件。
+`coding-standards` 技能的项目取值和差异。通用规则见该技能，这里不重复。工具配置参照 galgame-savedata-sync 的同名文件。
 
 ## 目录
 

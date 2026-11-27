@@ -12,6 +12,7 @@
   "dependencies": {
     "@la-manager/shared": "workspace:*",
     "fastify": "5.12.8",
+    "ignore": "7.0.16",
     "smol-toml": "1.9.1",
     "zod": "catalog:"
   },
