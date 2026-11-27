@@ -63,3 +63,24 @@ export class ClientIpResolver {
     return isIPv6(address) && this.#trusted.check(address, 'ipv6')
   }
 }
+
+/** 限流计数用的来源标识：IPv4 为地址本身，IPv6 为所在的 /64 网段（用户通常能随意更换同一 /64 里的地址）。 */
+export function toRateLimitKey(ip: string): string {
+  if (!isIPv6(ip)) {
+    return ip
+  }
+  const [head = '', tail = ''] = ip.split('::')
+  const headGroups = head === '' ? [] : head.split(':')
+  const tailGroups = tail === '' ? [] : tail.split(':')
+  const groups = ip.includes('::')
+    ? [
+        ...headGroups,
+        ...Array<string>(8 - headGroups.length - tailGroups.length).fill('0'),
+        ...tailGroups,
+      ]
+    : headGroups
+  return `${groups
+    .slice(0, 4)
+    .map((group) => Number.parseInt(group, 16).toString(16))
+    .join(':')}::/64`
+}

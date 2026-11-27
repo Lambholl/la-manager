@@ -1,6 +1,9 @@
 import assert from 'node:assert/strict'
 import { randomBytes } from 'node:crypto'
-import { beforeEach, describe, test } from 'node:test'
+import { mkdir, mkdtemp, rm } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { after, beforeEach, describe, test } from 'node:test'
 import { createApp } from '../src/app.ts'
 import { assertRootAccess } from '../src/auth/auth-hooks.ts'
 import { ClientIpResolver } from '../src/auth/client-ip.ts'
@@ -14,10 +17,32 @@ import {
 import { hashPassword } from '../src/auth/password.ts'
 import { SESSION_RENEW_INTERVAL_MS, SESSION_TTL_MS } from '../src/auth/session.ts'
 import { configSchema } from '../src/config/schema.ts'
+import { Sandbox } from '../src/sandbox/sandbox.ts'
 
 const PASSWORD = 'correct horse'
 const PASSWORD_HASH = await hashPassword(PASSWORD)
 const SESSION_KEY = randomBytes(32)
+const ROOTS_BASE = await mkdtemp(join(tmpdir(), 'la-manager-auth-'))
+await mkdir(join(ROOTS_BASE, 'public'))
+await mkdir(join(ROOTS_BASE, 'private'))
+
+/** @param {string} passwordHash */
+function parseConfig(passwordHash) {
+  return configSchema.parse({
+    server: { listen: '127.0.0.1:8080', dataDir: join(ROOTS_BASE, 'data') },
+    auth: { username: 'admin', passwordHash },
+    roots: [
+      { name: 'public', path: join(ROOTS_BASE, 'public'), isPublic: true },
+      { name: 'private', path: join(ROOTS_BASE, 'private') },
+    ],
+  })
+}
+
+const SANDBOX = await Sandbox.create(parseConfig(''))
+
+after(async () => {
+  await rm(ROOTS_BASE, { recursive: true, force: true })
+})
 
 let now = 0
 let authLog = []
@@ -28,16 +53,10 @@ let authLog = []
  * @param {{ passwordHash?: string }} [options]
  */
 function buildApp({ passwordHash = PASSWORD_HASH } = {}) {
-  const config = configSchema.parse({
-    server: { listen: '127.0.0.1:8080', dataDir: '/nonexistent' },
-    auth: { username: 'admin', passwordHash },
-    roots: [
-      { name: 'public', path: '/nonexistent/public', isPublic: true },
-      { name: 'private', path: '/nonexistent/private' },
-    ],
-  })
+  const config = parseConfig(passwordHash)
   const app = createApp(config, {
     sessionKey: SESSION_KEY,
+    sandbox: SANDBOX,
     clock: () => now,
     writeAuthLog: (line) => authLog.push(line),
     isRequestLogEnabled: false,

@@ -49,6 +49,17 @@ export interface DirectoryEntry {
   readonly modifiedAtMs: number
 }
 
+/** walk 返回的一个条目。 */
+export interface WalkEntry extends DirectoryEntry {
+  /** 条目相对根目录的路径段。 */
+  readonly segments: readonly string[]
+}
+
+interface DescribedEntry {
+  readonly entry: DirectoryEntry
+  readonly realPath: string
+}
+
 function isWithin(parent: string, child: string): boolean {
   return parent === sep || child === parent || child.startsWith(parent + sep)
 }
@@ -169,14 +180,43 @@ export class Sandbox {
    */
   async list(directory: ResolvedPath): Promise<DirectoryEntry[]> {
     const root = this.#getRoot(directory.rootName)
-    const entries: DirectoryEntry[] = []
-    for (const dirent of await readdir(directory.realPath, { withFileTypes: true })) {
-      const entry = await this.#describe(directory, root, dirent.name)
-      if (entry !== null) {
-        entries.push(entry)
+    const described = await this.#describeChildren(directory.realPath, directory.segments, root)
+    return described.map(({ entry }) => entry)
+  }
+
+  /**
+   * 遍历文件夹的全部子孙条目。不返回、也不进入 list 会跳过的条目；经符号链接回到已遍历过的文件夹时不再进入；
+   * 遍历途中消失或没有读取权限的文件夹跳过。结果不排序。
+   *
+   * @param signal 中止后不再读取新的文件夹，遍历随即结束。
+   */
+  async *walk(directory: ResolvedPath, signal?: AbortSignal): AsyncGenerator<WalkEntry> {
+    const root = this.#getRoot(directory.rootName)
+    const visited = new Set([directory.realPath])
+    const pending = [{ realPath: directory.realPath, segments: directory.segments }]
+    for (let next = pending.pop(); next !== undefined; next = pending.pop()) {
+      if (signal?.aborted === true) {
+        return
+      }
+      let children: DescribedEntry[]
+      try {
+        children = await this.#describeChildren(next.realPath, next.segments, root)
+      } catch (error) {
+        const code = (error as NodeJS.ErrnoException).code
+        if (isMissing(error) || code === 'EACCES' || code === 'EPERM') {
+          continue
+        }
+        throw error
+      }
+      for (const { entry, realPath } of children) {
+        const segments = [...next.segments, entry.name]
+        yield { ...entry, segments }
+        if (entry.kind === 'directory' && !visited.has(realPath)) {
+          visited.add(realPath)
+          pending.push({ realPath, segments })
+        }
       }
     }
-    return entries
   }
 
   /**
@@ -226,14 +266,39 @@ export class Sandbox {
     }
   }
 
+  async #describeChildren(
+    realPath: string,
+    segments: readonly string[],
+    root: SandboxRoot,
+  ): Promise<DescribedEntry[]> {
+    const described: DescribedEntry[] = []
+    for (const dirent of await readdir(realPath, { withFileTypes: true })) {
+      const item = await this.#describe(realPath, segments, root, dirent.name)
+      if (item !== null) {
+        described.push(item)
+      }
+    }
+    return described
+  }
+
   async #describe(
-    directory: ResolvedPath,
+    directoryRealPath: string,
+    directorySegments: readonly string[],
     root: SandboxRoot,
     name: string,
-  ): Promise<DirectoryEntry | null> {
-    const entryPath = join(directory.realPath, name)
-    const segments = [...directory.segments, name]
-    const linkStats = await lstat(entryPath)
+  ): Promise<DescribedEntry | null> {
+    const entryPath = join(directoryRealPath, name)
+    const segments = [...directorySegments, name]
+    let linkStats: Stats
+    try {
+      linkStats = await lstat(entryPath)
+    } catch (error) {
+      // 读目录和读条目之间条目被删掉了。
+      if (isMissing(error)) {
+        return null
+      }
+      throw error
+    }
     const isSymlink = linkStats.isSymbolicLink()
     let stats = linkStats
     let realPath = entryPath
@@ -249,11 +314,8 @@ export class Sandbox {
         return root.matcher.isExcluded(segments, false)
           ? null
           : {
-              name,
-              kind: 'other',
-              isSymlink,
-              size: 0,
-              modifiedAtMs: linkStats.mtimeMs,
+              entry: { name, kind: 'other', isSymlink, size: 0, modifiedAtMs: linkStats.mtimeMs },
+              realPath: entryPath,
             }
       }
     }
@@ -271,11 +333,14 @@ export class Sandbox {
       throw error
     }
     return {
-      name,
-      kind,
-      isSymlink,
-      size: kind === 'other' ? 0 : stats.size,
-      modifiedAtMs: stats.mtimeMs,
+      entry: {
+        name,
+        kind,
+        isSymlink,
+        size: kind === 'other' ? 0 : stats.size,
+        modifiedAtMs: stats.mtimeMs,
+      },
+      realPath,
     }
   }
 }

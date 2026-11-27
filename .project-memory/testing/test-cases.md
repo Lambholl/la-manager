@@ -2,7 +2,7 @@
 doc_type: test-cases
 status: active
 id_prefix: TC
-id_high_water: 10
+id_high_water: 12
 updated: 2026-11-27
 tags: [测试用例]
 ---
@@ -23,5 +23,7 @@ tags: [测试用例]
 | TC-008 | 登录限流 | 按来源和全局 | `pnpm test`（`apps/server/test/auth.test.mjs`） | 内存里的测试配置和随机会话密钥 | 连续失败后 429 并带 `Retry-After`，限制期内正确密码也被拒绝；其他 IP 不受影响；全局上限对所有来源生效；同一 /64 的 IPv6 地址共用计数 | passed |
 | TC-009 | 客户端 IP | 可信代理与 Unix socket | 同上 | 无 | 直连地址不可信时忽略 `X-Forwarded-For`；经可信代理时取第一个不可信地址；Unix socket 对端视为可信代理 | passed |
 | TC-010 | `passwd` | 改写配置文件 | `pnpm test`（`apps/server/test/passwd.test.mjs`） | 系统临时目录里的合成配置文件 | 只改 `[auth]` 的 `passwordHash`，保留注释和其他表；缺这一项时插入；没有 `[auth]` 时报错；保留原文件权限 | passed |
+| TC-011 | 浏览 | 根目录列表和列目录 | `pnpm test`（`apps/server/test/files.test.mjs`） | 系统临时目录里的合成根目录 | 访客只看到公开根目录；列目录不返回被排除的条目；被排除的路径、私有根目录和不存在的路径对访客响应相同的 404，管理员访问被排除的路径同样 404；`..` 返回 400；默认带 `X-Robots-Tag: noindex` | passed |
+| TC-012 | 搜索 | 匹配、排除、成环、上限、访客 | `pnpm test`（`apps/server/test/files.test.mjs`） | 系统临时目录里的合成根目录 | 文件名不区分大小写匹配全部子文件夹，跳过被排除的内容；经符号链接成环时能结束；结果超过上限时截断并标记；访客搜索跟随开关、只限公开根目录、按 IP 限频 | passed |
 
 状态：`passed`、`partial`（已有证据但仍有场景未覆盖）、`failed`。

@@ -1,4 +1,4 @@
-import { isIPv6 } from 'node:net'
+import { toRateLimitKey } from './client-ip.ts'
 
 /** 同一来源连续失败这么多次以内不用等待。 */
 export const FREE_FAILURES_PER_SOURCE = 5
@@ -22,27 +22,6 @@ interface SourceRecord {
 export type LoginCheck =
   { readonly isAllowed: true } | { readonly isAllowed: false; readonly retryAfterMs: number }
 
-// IPv6 用户通常能随意更换同一 /64 网段里的地址，按 /64 计数。
-function toSourceKey(ip: string): string {
-  if (!isIPv6(ip)) {
-    return ip
-  }
-  const [head = '', tail = ''] = ip.split('::')
-  const headGroups = head === '' ? [] : head.split(':')
-  const tailGroups = tail === '' ? [] : tail.split(':')
-  const groups = ip.includes('::')
-    ? [
-        ...headGroups,
-        ...Array<string>(8 - headGroups.length - tailGroups.length).fill('0'),
-        ...tailGroups,
-      ]
-    : headGroups
-  return `${groups
-    .slice(0, 4)
-    .map((group) => Number.parseInt(group, 16).toString(16))
-    .join(':')}::/64`
-}
-
 /** 在内存里按来源和全局统计登录失败，决定下一次登录要不要等。 */
 export class LoginLimiter {
   readonly #sources = new Map<string, SourceRecord>()
@@ -58,7 +37,7 @@ export class LoginLimiter {
     if (this.#globalFailuresAtMs.length >= GLOBAL_FAILURE_LIMIT && oldest !== undefined) {
       retryAfterMs = oldest + GLOBAL_WINDOW_MS - nowMs
     }
-    const record = this.#sources.get(toSourceKey(ip))
+    const record = this.#sources.get(toRateLimitKey(ip))
     if (record !== undefined && record.failureCount >= FREE_FAILURES_PER_SOURCE) {
       const delay = Math.min(
         BASE_DELAY_MS * 2 ** (record.failureCount - FREE_FAILURES_PER_SOURCE),
@@ -76,7 +55,7 @@ export class LoginLimiter {
         this.#sources.delete(key)
       }
     }
-    const key = toSourceKey(ip)
+    const key = toRateLimitKey(ip)
     const record = this.#sources.get(key)
     this.#sources.set(key, {
       failureCount: (record?.failureCount ?? 0) + 1,
@@ -87,6 +66,6 @@ export class LoginLimiter {
 
   /** 登录成功后清除这个来源的失败计数；全局计数不变。 */
   recordSuccess(ip: string): void {
-    this.#sources.delete(toSourceKey(ip))
+    this.#sources.delete(toRateLimitKey(ip))
   }
 }

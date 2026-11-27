@@ -2,6 +2,7 @@ import { runPasswd } from './cli/passwd.ts'
 import { DEFAULT_CONFIG_PATH, ConfigError, loadConfig } from './config/load-config.ts'
 import { loadOrCreateKey } from './data-dir/keys.ts'
 import { createApp } from './app.ts'
+import { Sandbox } from './sandbox/sandbox.ts'
 
 const SESSION_KEY_FILE = 'session.key'
 
@@ -27,8 +28,15 @@ try {
   throw error
 }
 
+let sandbox
+try {
+  sandbox = await Sandbox.create(config)
+} catch (error) {
+  console.error(`无法打开根目录：${error instanceof Error ? error.message : String(error)}`)
+  process.exit(1)
+}
 const sessionKey = await loadOrCreateKey(config.server.dataDir, SESSION_KEY_FILE)
-const app = createApp(config, { sessionKey })
+const app = createApp(config, { sessionKey, sandbox })
 const { listen } = config.server
 await app.listen(
   listen.kind === 'socket' ? { path: listen.path } : { host: listen.host, port: listen.port },

@@ -6,13 +6,18 @@ import { registerAuth } from './auth/auth-hooks.ts'
 import { LoginLimiter } from './auth/login-limiter.ts'
 import { SessionCodec } from './auth/session.ts'
 import type { Config } from './config/schema.ts'
-import { HttpError } from './http-error.ts'
+import { HttpError, fromSandboxError } from './http-error.ts'
+import { registerFileRoutes } from './routes/files.ts'
 import { registerSessionRoutes } from './routes/session.ts'
+import { SandboxError } from './sandbox/errors.ts'
+import type { Sandbox } from './sandbox/sandbox.ts'
 
 /** createApp 的运行依赖。 */
 export interface AppOptions {
   /** 会话 cookie 的 32 字节密钥。 */
   readonly sessionKey: Buffer
+  /** 按同一份配置创建的路径沙箱。 */
+  readonly sandbox: Sandbox
   /** 当前时间（Unix 毫秒时间戳）；默认 Date.now。 */
   readonly clock?: () => number
   /** 写一行认证日志；默认写到标准错误。 */
@@ -29,7 +34,8 @@ export function createApp(config: Config, options: AppOptions): FastifyInstance 
   const sessionCodec = new SessionCodec(options.sessionKey, config.auth.passwordHash)
   const app = Fastify({ logger: options.isRequestLogEnabled ?? true })
 
-  app.setErrorHandler((error: FastifyError, request, reply) => {
+  app.setErrorHandler((caught: FastifyError | SandboxError, request, reply) => {
+    const error = caught instanceof SandboxError ? fromSandboxError(caught) : caught
     if (error instanceof HttpError) {
       if (error.retryAfterSeconds !== undefined) {
         reply.header('retry-after', String(error.retryAfterSeconds))
@@ -48,6 +54,11 @@ export function createApp(config: Config, options: AppOptions): FastifyInstance 
     reply.code(404).send({ code: 'NOT_FOUND' } satisfies ErrorResponse),
   )
 
+  if (!config.visitor.allowIndexing) {
+    app.addHook('onSend', async (_request, reply) => {
+      reply.header('x-robots-tag', 'noindex')
+    })
+  }
   registerAuth(app, { config, sessionCodec, clock })
   app.get(HEALTH_PATH, { config: { operation: 'session' } }, (): HealthResponse => ({
     status: 'ok',
@@ -59,5 +70,6 @@ export function createApp(config: Config, options: AppOptions): FastifyInstance 
     clock,
     writeAuthLog,
   })
+  registerFileRoutes(app, { config, sandbox: options.sandbox, clock })
   return app
 }

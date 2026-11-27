@@ -28,4 +28,4 @@ tags: [路线图]
 
 | 优先级 | 事项 | 依赖 | 状态 |
 | --- | --- | --- | --- |
-| 1 | M-002 按[工作包](../development/work-packages.md) WP-003 到 WP-005 的顺序推进 | 无 | active |
+| 1 | M-002 按[工作包](../development/work-packages.md) WP-006、WP-007、WP-004、WP-005 的顺序推进 | 无 | active |

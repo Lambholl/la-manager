@@ -23,3 +23,6 @@ tags: [实现]
 | 客户端 IP 自己算 | 不用 Fastify 的 `trustProxy`：经 Unix socket 连接时 Fastify 拿不到对端地址，`request.ip` 为空 | 实测 | `apps/server/src/auth/client-ip.ts` |
 | scrypt 的内存上限 | 调用时把 `maxmem` 设为参数需要量的两倍；默认的 32 MiB 小于当前参数需要的约 64 MiB | 默认值下 scrypt 直接报错 | `apps/server/src/auth/password.ts` |
 | `passwd` 改写配置 | 按行替换 `[auth]` 表的 `passwordHash`，改完按 TOML 读一遍确认；写临时文件再改名，改名前把属主、属组和权限改回原文件的 | 保留注释；以 root 运行时不能让服务用户读不到配置 | `apps/server/src/config/password-hash.ts` |
+| 遍历防环 | `Sandbox.walk` 记下已进入文件夹的真实路径，经符号链接回到其中任何一个时只返回链接本身、不再进入 | 根目录里指回上级的链接会让遍历不结束 | `apps/server/src/sandbox/sandbox.ts` |
+| 搜索随客户端断开停止 | 搜索路由在响应的 `close` 事件里中止 `walk`；结果达到 `SEARCH_RESULT_LIMIT` 时提前结束 | 大目录树的搜索可能很久，客户端走了不该继续占用磁盘 | `apps/server/src/routes/files.ts` |
+| 路由参数用 zod 解析 | 路由不用 Fastify 的 `Params` 泛型声明参数类型，在处理函数里用 `apps/shared` 的 schema 解析 `request.params` | `Params` 键名不符合命名检查；参数照样要在入口校验 | `apps/server/src/routes/files.ts` |
