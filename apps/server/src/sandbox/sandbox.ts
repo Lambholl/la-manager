@@ -14,14 +14,7 @@ declare const createTargetBrand: unique symbol
 interface SandboxRoot {
   readonly name: string
   readonly realPath: string
-  readonly isPublic: boolean
   readonly matcher: ExclusionMatcher
-}
-
-/** 解析结果所在的根目录；真实路径在所有根目录之外（`allowSymlinkOutsideRoot` 开启）时为 null。 */
-export interface RealLocation {
-  readonly rootName: string
-  readonly isPublic: boolean
 }
 
 /** 经路径沙箱检查的已存在路径，只能由 Sandbox 创建。 */
@@ -33,8 +26,6 @@ export interface ResolvedPath {
   readonly segments: readonly string[]
   /** 解析掉全部符号链接后的绝对路径。 */
   readonly realPath: string
-  /** realPath 所在的根目录，授权时要和请求的根目录一起检查。 */
-  readonly realLocation: RealLocation | null
   readonly isDirectory: boolean
 }
 
@@ -45,7 +36,6 @@ export interface CreateTarget {
   readonly segments: readonly string[]
   /** 父文件夹的真实路径加上新名称。 */
   readonly realPath: string
-  readonly realLocation: RealLocation | null
 }
 
 /** 文件夹里的一个条目。 */
@@ -57,8 +47,6 @@ export interface DirectoryEntry {
   /** 字节数；kind 为 other 时为 0。 */
   readonly size: number
   readonly modifiedAtMs: number
-  /** 条目真实路径所在的根目录；kind 为 other，或真实路径在所有根目录之外时为 null。 */
-  readonly realLocation: RealLocation | null
 }
 
 function isWithin(parent: string, child: string): boolean {
@@ -101,7 +89,6 @@ export class Sandbox {
       roots.set(root.name, {
         name: root.name,
         realPath,
-        isPublic: root.isPublic,
         matcher: new ExclusionMatcher([...config.exclude, ...root.exclude]),
       })
     }
@@ -133,14 +120,8 @@ export class Sandbox {
     if (root.matcher.isExcluded(segments, isDirectory)) {
       throw new SandboxError('EXCLUDED', `Excluded: ${rootName}/${path}`)
     }
-    const realLocation = this.#locate(realPath, isDirectory)
-    return {
-      rootName,
-      segments,
-      realPath,
-      realLocation,
-      isDirectory,
-    } as ResolvedPath
+    this.#checkRealPath(realPath, isDirectory)
+    return { rootName, segments, realPath, isDirectory } as ResolvedPath
   }
 
   /**
@@ -178,8 +159,8 @@ export class Sandbox {
       throw new SandboxError('EXCLUDED', `Excluded: ${rootName}/${segments.join('/')}`)
     }
     const realPath = join(parent.realPath, name)
-    const realLocation = this.#locate(realPath, isDirectory)
-    return { rootName, segments, realPath, realLocation } as CreateTarget
+    this.#checkRealPath(realPath, isDirectory)
+    return { rootName, segments, realPath } as CreateTarget
   }
 
   /**
@@ -216,11 +197,11 @@ export class Sandbox {
   }
 
   /**
-   * 找出真实路径所在的根目录并按该根目录的规则检查排除。
+   * 检查真实路径在某个根目录内，并按该根目录的规则检查排除。
    *
    * @throws SandboxError EXCLUDED；不在任何根目录内且配置不允许时为 OUTSIDE_ROOT。
    */
-  #locate(realPath: string, isDirectory: boolean): RealLocation | null {
+  #checkRealPath(realPath: string, isDirectory: boolean): void {
     // 根目录可能相互嵌套，取最深的一个，排除规则按离文件最近的根目录判断。
     let owner: SandboxRoot | null = null
     for (const root of this.#roots.values()) {
@@ -235,7 +216,7 @@ export class Sandbox {
       if (!this.#isSymlinkOutsideRootAllowed) {
         throw new SandboxError('OUTSIDE_ROOT', `Outside all roots: ${realPath}`)
       }
-      return null
+      return
     }
     const segments = relative(owner.realPath, realPath)
       .split(sep)
@@ -243,7 +224,6 @@ export class Sandbox {
     if (owner.matcher.isExcluded(segments, isDirectory)) {
       throw new SandboxError('EXCLUDED', `Excluded real path: ${realPath}`)
     }
-    return { rootName: owner.name, isPublic: owner.isPublic }
   }
 
   async #describe(
@@ -274,7 +254,6 @@ export class Sandbox {
               isSymlink,
               size: 0,
               modifiedAtMs: linkStats.mtimeMs,
-              realLocation: null,
             }
       }
     }
@@ -283,9 +262,8 @@ export class Sandbox {
     if (root.matcher.isExcluded(segments, isDirectory)) {
       return null
     }
-    let realLocation: RealLocation | null
     try {
-      realLocation = this.#locate(realPath, isDirectory)
+      this.#checkRealPath(realPath, isDirectory)
     } catch (error) {
       if (error instanceof SandboxError) {
         return null
@@ -298,7 +276,6 @@ export class Sandbox {
       isSymlink,
       size: kind === 'other' ? 0 : stats.size,
       modifiedAtMs: stats.mtimeMs,
-      realLocation: kind === 'other' ? null : realLocation,
     }
   }
 }

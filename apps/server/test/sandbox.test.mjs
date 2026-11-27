@@ -65,7 +65,6 @@ describe('路径解析', () => {
     const resolved = await sandbox.resolve('public', '/docs//nested/a.txt')
     assert.equal(resolved.realPath, join(publicDir, 'docs', 'nested', 'a.txt'))
     assert.deepEqual(resolved.segments, ['docs', 'nested', 'a.txt'])
-    assert.deepEqual(resolved.realLocation, { rootName: 'public', isPublic: true })
   })
 
   test('含 .. 或 . 段的路径被拒绝', async () => {
@@ -108,12 +107,12 @@ describe('路径解析', () => {
 })
 
 describe('符号链接', () => {
-  test('指向另一个根目录的链接报告真实路径所在的根目录', async () => {
+  test('指向另一个根目录的链接按普通文件夹解析', async () => {
     await symlink(privateDir, join(publicDir, 'to-private'))
     const sandbox = await createSandbox()
     const resolved = await sandbox.resolve('public', 'to-private/secret.txt')
     assert.equal(resolved.rootName, 'public')
-    assert.deepEqual(resolved.realLocation, { rootName: 'private', isPublic: false })
+    assert.equal(resolved.realPath, join(privateDir, 'secret.txt'))
   })
 
   test('指向所有根目录之外的链接返回 OUTSIDE_ROOT', async () => {
@@ -122,12 +121,11 @@ describe('符号链接', () => {
     await assertSandboxError(sandbox.resolve('public', 'escape/system.txt'), 'OUTSIDE_ROOT')
   })
 
-  test('allowSymlinkOutsideRoot 开启时允许指向根目录之外，所在根目录为 null', async () => {
+  test('allowSymlinkOutsideRoot 开启时允许指向根目录之外', async () => {
     await symlink(outsideDir, join(publicDir, 'escape'))
     const sandbox = await createSandbox({ allowSymlinkOutsideRoot: true })
     const resolved = await sandbox.resolve('public', 'escape/system.txt')
     assert.equal(resolved.realPath, join(outsideDir, 'system.txt'))
-    assert.equal(resolved.realLocation, null)
   })
 
   test('解析后文件被换成符号链接时 openForRead 失败', async () => {
@@ -270,7 +268,7 @@ describe('列目录', () => {
     assert.deepEqual(names, ['docs', 'visible.txt'])
   })
 
-  test('按链接目标报告类型和所在根目录', async () => {
+  test('按链接目标报告类型', async () => {
     await symlink(privateDir, join(publicDir, 'to-private'))
     await symlink(join(publicDir, 'docs', 'nested', 'a.txt'), join(publicDir, 'a-link'))
     const sandbox = await createSandbox()
@@ -279,7 +277,6 @@ describe('列目录', () => {
     const fileLink = entries.find((entry) => entry.name === 'a-link')
     assert.equal(toPrivate?.kind, 'directory')
     assert.equal(toPrivate?.isSymlink, true)
-    assert.deepEqual(toPrivate?.realLocation, { rootName: 'private', isPublic: false })
     assert.equal(fileLink?.kind, 'file')
     assert.equal(fileLink?.size, 1)
   })
@@ -290,6 +287,5 @@ describe('列目录', () => {
     const entries = await sandbox.list(await sandbox.resolveDirectory('public', ''))
     const dangling = entries.find((entry) => entry.name === 'dangling')
     assert.equal(dangling?.kind, 'other')
-    assert.equal(dangling?.realLocation, null)
   })
 })
