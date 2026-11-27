@@ -20,18 +20,34 @@ export class HttpError extends Error {
 
 /**
  * 把路径沙箱的拒绝转成响应：路径不存在、被排除、越出根目录和未知根目录都返回相同的 404 NOT_FOUND，
- * 不暴露被排除或越界的路径是否存在；路径写法不对返回 400 INVALID_REQUEST；要求文件夹却是文件时返回 400 NOT_A_DIRECTORY。
+ * 不暴露被排除或越界的路径是否存在。其余原因返回同名或对应的错误码：路径写法不对为 400 INVALID_REQUEST，
+ * 写入目标被排除为 403 PATH_EXCLUDED，超过读取上限为 413 FILE_TOO_LARGE。
  */
 export function fromSandboxError(error: SandboxError): HttpError {
   switch (error.code) {
     case 'INVALID_PATH':
       return new HttpError(400, 'INVALID_REQUEST')
     case 'NOT_A_DIRECTORY':
-      return new HttpError(400, 'NOT_A_DIRECTORY')
+    case 'NOT_A_FILE':
+    case 'TARGET_INSIDE_SOURCE':
+      return new HttpError(400, error.code)
     case 'UNKNOWN_ROOT':
     case 'NOT_FOUND':
     case 'EXCLUDED':
     case 'OUTSIDE_ROOT':
       return new HttpError(404, 'NOT_FOUND')
+    case 'TARGET_EXCLUDED':
+      return new HttpError(403, 'PATH_EXCLUDED')
+    case 'ALREADY_EXISTS':
+    case 'CROSS_DEVICE':
+      return new HttpError(409, error.code)
+    case 'TOO_LARGE':
+      return new HttpError(413, 'FILE_TOO_LARGE')
   }
+}
+
+/** 服务进程没有权限访问文件时的系统错误转成 403 PERMISSION_DENIED；其他错误返回 null。 */
+export function fromFileSystemError(error: unknown): HttpError | null {
+  const code = (error as NodeJS.ErrnoException).code
+  return code === 'EACCES' || code === 'EPERM' ? new HttpError(403, 'PERMISSION_DENIED') : null
 }

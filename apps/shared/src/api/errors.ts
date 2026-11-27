@@ -12,6 +12,24 @@ export const errorCodeSchema = z.enum([
   'NOT_FOUND',
   // 要求文件夹的接口收到了文件。
   'NOT_A_DIRECTORY',
+  // 要求普通文件的接口收到了文件夹、FIFO、套接字或设备文件。
+  'NOT_A_FILE',
+  // 新建、改名、移动、复制或保存的目标命中排除规则。
+  'PATH_EXCLUDED',
+  // 目标位置已有同名条目。
+  'ALREADY_EXISTS',
+  // 移动的源和目标不在同一个文件系统。
+  'CROSS_DEVICE',
+  // 把文件夹移动或复制到它自己里面。
+  'TARGET_INSIDE_SOURCE',
+  // 服务进程没有读写这个位置的权限。
+  'PERMISSION_DENIED',
+  // 文件超过可编辑文本的大小上限。
+  'FILE_TOO_LARGE',
+  // 文件内容不是 UTF-8 文本。
+  'NOT_TEXT',
+  // 保存时文件已在打开后被修改。
+  'FILE_MODIFIED',
   // 请求过于频繁；响应带 retryAfterSeconds。
   'RATE_LIMITED',
   // 用户名或密码错误。

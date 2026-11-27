@@ -1,12 +1,26 @@
 /**
- * 路径沙箱拒绝访问的原因。
+ * 路径沙箱拒绝访问或写入的原因。
  *
  * INVALID_PATH：相对路径写法不合法；UNKNOWN_ROOT：没有这个根目录；NOT_FOUND：路径不存在；
- * NOT_A_DIRECTORY：要求是文件夹的位置不是文件夹；EXCLUDED：命中排除规则；
- * OUTSIDE_ROOT：经符号链接解析后落在所有根目录之外，且配置不允许。
+ * NOT_A_DIRECTORY：要求是文件夹的位置不是文件夹；NOT_A_FILE：要求是普通文件的位置不是普通文件；
+ * EXCLUDED：命中排除规则；OUTSIDE_ROOT：经符号链接解析后落在所有根目录之外，且配置不允许；
+ * TARGET_EXCLUDED：新建或写入的目标命中排除规则；ALREADY_EXISTS：目标位置已有条目；
+ * CROSS_DEVICE：移动的源和目标不在同一个文件系统；TARGET_INSIDE_SOURCE：把文件夹移动或复制到它自己里面；
+ * TOO_LARGE：文件超过读取上限。
  */
 export type SandboxErrorCode =
-  'INVALID_PATH' | 'UNKNOWN_ROOT' | 'NOT_FOUND' | 'NOT_A_DIRECTORY' | 'EXCLUDED' | 'OUTSIDE_ROOT'
+  | 'INVALID_PATH'
+  | 'UNKNOWN_ROOT'
+  | 'NOT_FOUND'
+  | 'NOT_A_DIRECTORY'
+  | 'NOT_A_FILE'
+  | 'EXCLUDED'
+  | 'OUTSIDE_ROOT'
+  | 'TARGET_EXCLUDED'
+  | 'ALREADY_EXISTS'
+  | 'CROSS_DEVICE'
+  | 'TARGET_INSIDE_SOURCE'
+  | 'TOO_LARGE'
 
 /** 路径沙箱拒绝了一次访问。 */
 export class SandboxError extends Error {

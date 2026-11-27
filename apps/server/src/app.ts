@@ -6,9 +6,11 @@ import { registerAuth } from './auth/auth-hooks.ts'
 import { LoginLimiter } from './auth/login-limiter.ts'
 import { SessionCodec } from './auth/session.ts'
 import type { Config } from './config/schema.ts'
-import { HttpError, fromSandboxError } from './http-error.ts'
+import { HttpError, fromFileSystemError, fromSandboxError } from './http-error.ts'
+import { registerFileOperationRoutes } from './routes/file-operations.ts'
 import { registerFileRoutes } from './routes/files.ts'
 import { registerSessionRoutes } from './routes/session.ts'
+import { registerTextRoutes } from './routes/text.ts'
 import { SandboxError } from './sandbox/errors.ts'
 import type { Sandbox } from './sandbox/sandbox.ts'
 
@@ -35,7 +37,10 @@ export function createApp(config: Config, options: AppOptions): FastifyInstance 
   const app = Fastify({ logger: options.isRequestLogEnabled ?? true })
 
   app.setErrorHandler((caught: FastifyError | SandboxError, request, reply) => {
-    const error = caught instanceof SandboxError ? fromSandboxError(caught) : caught
+    const error =
+      caught instanceof SandboxError
+        ? fromSandboxError(caught)
+        : (fromFileSystemError(caught) ?? caught)
     if (error instanceof HttpError) {
       if (error.retryAfterSeconds !== undefined) {
         reply.header('retry-after', String(error.retryAfterSeconds))
@@ -71,5 +76,7 @@ export function createApp(config: Config, options: AppOptions): FastifyInstance 
     writeAuthLog,
   })
   registerFileRoutes(app, { config, sandbox: options.sandbox, clock })
+  registerFileOperationRoutes(app, { config, sandbox: options.sandbox })
+  registerTextRoutes(app, { config, sandbox: options.sandbox })
   return app
 }

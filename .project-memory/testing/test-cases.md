@@ -2,7 +2,7 @@
 doc_type: test-cases
 status: active
 id_prefix: TC
-id_high_water: 12
+id_high_water: 16
 updated: 2026-11-27
 tags: [测试用例]
 ---
@@ -25,5 +25,9 @@ tags: [测试用例]
 | TC-010 | `passwd` | 改写配置文件 | `pnpm test`（`apps/server/test/passwd.test.mjs`） | 系统临时目录里的合成配置文件 | 只改 `[auth]` 的 `passwordHash`，保留注释和其他表；缺这一项时插入；没有 `[auth]` 时报错；保留原文件权限 | passed |
 | TC-011 | 浏览 | 根目录列表和列目录 | `pnpm test`（`apps/server/test/files.test.mjs`） | 系统临时目录里的合成根目录 | 访客只看到公开根目录；列目录不返回被排除的条目；被排除的路径、私有根目录和不存在的路径对访客响应相同的 404，管理员访问被排除的路径同样 404；`..` 返回 400；默认带 `X-Robots-Tag: noindex` | passed |
 | TC-012 | 搜索 | 匹配、排除、成环、上限、访客 | `pnpm test`（`apps/server/test/files.test.mjs`） | 系统临时目录里的合成根目录 | 文件名不区分大小写匹配全部子文件夹，跳过被排除的内容；经符号链接成环时能结束；结果超过上限时截断并标记；访客搜索跟随开关、只限公开根目录、按 IP 限频 | passed |
+| TC-013 | 文件操作 | 权限、新建、改名 | `pnpm test`（`apps/server/test/file-operations.test.mjs`） | 系统临时目录里的合成根目录 | 访客对文件操作和保存文本得到 401；新建文件和文件夹；同名时 409 且已有文件不变；新名称命中排除规则时 403；改名后只在新名称下存在；符号链接改名只改链接本身 | passed |
+| TC-014 | 文件操作 | 移动 | `pnpm test`（`apps/server/test/file-operations.test.mjs`） | 系统临时目录里的合成根目录 | 跨根目录移动文件夹，被排除的内容随之移动；移动到自身里面时 400；同名时 409，`rename` 改用编号名称；目标被排除时 403 且源不变；跨文件系统时 409 `CROSS_DEVICE` 且源不变（系统临时目录和 `/dev/shm` 在同一个文件系统时跳过） | passed |
+| TC-015 | 文件操作 | 复制 | `pnpm test`（`apps/server/test/file-operations.test.mjs`） | 系统临时目录里的合成根目录 | 复制文件夹时跳过源和目标位置排除的内容，符号链接复制链接本身；复制到自身里面时 400 且不留下内容；同一文件夹内 `rename` 生成副本 | passed |
+| TC-016 | 文本编辑 | 读取、保存、冲突、上限 | `pnpm test`（`apps/server/test/file-operations.test.mjs`） | 系统临时目录里的合成根目录 | 访客能读取公开根目录里的文本，私有根目录 404；保存后 BOM、权限和 inode 不变；读取后文件被修改时保存返回 409 且文件不变；超过 `editor.maxFileSizeMiB` 时读取和保存都返回 413；非 UTF-8 返回 415，文件夹返回 400 | passed |
 
 状态：`passed`、`partial`（已有证据但仍有场景未覆盖）、`failed`。

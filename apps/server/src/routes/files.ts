@@ -9,12 +9,12 @@ import {
   searchQuerySchema,
 } from '@la-manager/shared'
 import type { EntriesResponse, RootsResponse, SearchResponse } from '@la-manager/shared'
-import type { z } from 'zod'
 import { assertRootAccess, getPermissionSettings } from '../auth/auth-hooks.ts'
 import type { Config } from '../config/schema.ts'
 import { HttpError } from '../http-error.ts'
 import { RequestLimiter } from '../request-limiter.ts'
 import type { Sandbox } from '../sandbox/sandbox.ts'
+import { parseInput } from './parse-input.ts'
 
 /** 一次搜索最多返回的结果数，超出时响应标记 isTruncated。 */
 export const SEARCH_RESULT_LIMIT = 1000
@@ -28,14 +28,6 @@ export interface FileRouteDependencies {
   readonly config: Config
   readonly sandbox: Sandbox
   readonly clock: () => number
-}
-
-function parseInput<TSchema extends z.ZodType>(schema: TSchema, input: unknown): z.infer<TSchema> {
-  const result = schema.safeParse(input)
-  if (!result.success) {
-    throw new HttpError(400, 'INVALID_REQUEST')
-  }
-  return result.data
 }
 
 /** 注册根目录列表、列目录和搜索的路由。 */

@@ -233,15 +233,15 @@ describe('新建位置', () => {
     }
   })
 
-  test('新名称命中排除规则时返回 EXCLUDED', async () => {
+  test('新名称命中排除规则时返回 TARGET_EXCLUDED', async () => {
     const sandbox = await createSandbox({ exclude: ['node_modules/'] })
     await assertSandboxError(
       sandbox.resolveCreateTarget('public', 'docs', 'node_modules', true),
-      'EXCLUDED',
+      'TARGET_EXCLUDED',
     )
     await assertSandboxError(
       sandbox.resolveCreateTarget('public', '', TRASH_DIRECTORY_NAME, true),
-      'EXCLUDED',
+      'TARGET_EXCLUDED',
     )
   })
 

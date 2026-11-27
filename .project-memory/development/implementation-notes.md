@@ -25,4 +25,9 @@ tags: [实现]
 | `passwd` 改写配置 | 按行替换 `[auth]` 表的 `passwordHash`，改完按 TOML 读一遍确认；写临时文件再改名，改名前把属主、属组和权限改回原文件的 | 保留注释；以 root 运行时不能让服务用户读不到配置 | `apps/server/src/config/password-hash.ts` |
 | 遍历防环 | `Sandbox.walk` 记下已进入文件夹的真实路径，经符号链接回到其中任何一个时只返回链接本身、不再进入 | 根目录里指回上级的链接会让遍历不结束 | `apps/server/src/sandbox/sandbox.ts` |
 | 搜索随客户端断开停止 | 搜索路由在响应的 `close` 事件里中止 `walk`；结果达到 `SEARCH_RESULT_LIMIT` 时提前结束 | 大目录树的搜索可能很久，客户端走了不该继续占用磁盘 | `apps/server/src/routes/files.ts` |
-| 路由参数用 zod 解析 | 路由不用 Fastify 的 `Params` 泛型声明参数类型，在处理函数里用 `apps/shared` 的 schema 解析 `request.params` | `Params` 键名不符合命名检查；参数照样要在入口校验 | `apps/server/src/routes/files.ts` |
+| 路由参数用 zod 解析 | 路由不用 Fastify 的 `Params` 泛型声明参数类型，在处理函数里用 `apps/shared` 的 schema 解析 `request.params` | `Params` 键名不符合命名检查；参数照样要在入口校验 | `apps/server/src/routes/parse-input.ts` |
+| 文本保存原地写入 | `Sandbox.writeFile` 截断后写入原文件，不写临时文件再改名 | 改名替换会让文件的所有者变成服务用户，并断开硬链接；代价是写入中途断电时文件内容不完整 | `apps/server/src/sandbox/sandbox.ts` |
+| 文本版本标识用内容哈希 | 版本是文件内容的 SHA-256，不用修改时间 | 修改时间的精度有限，同一时刻的两次修改分不出来 | `apps/server/src/files/text.ts` |
+| 移动前检查目标是否存在 | `Sandbox.move` 先 `lstat` 目标，再 `rename` | `rename` 会直接替换已有的文件；两步之间新出现的同名文件仍会被替换 | `apps/server/src/sandbox/sandbox.ts` |
+| 打开文件带 `O_NONBLOCK` | 读写文本前打开文件时加 `O_NONBLOCK`，再确认是普通文件 | 解析后被换成 FIFO 时，不加这个标志打开会一直等待另一端 | `apps/server/src/sandbox/sandbox.ts` |
+| 先按请求路径检查上级文件夹的排除 | `Sandbox.resolve` 在访问文件系统前检查上级文件夹是否被排除 | 被排除的文件夹没有读取权限时，访问其中的路径会得到 403 `PERMISSION_DENIED`，与不存在的路径的 404 不同 | `apps/server/src/sandbox/sandbox.ts` |

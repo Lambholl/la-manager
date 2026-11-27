@@ -1,8 +1,19 @@
 import { constants } from 'node:fs'
 import type { Stats } from 'node:fs'
-import { lstat, open, readdir, realpath, stat } from 'node:fs/promises'
+import {
+  copyFile,
+  lstat,
+  mkdir,
+  open,
+  readdir,
+  readlink,
+  realpath,
+  rename,
+  stat,
+  symlink,
+} from 'node:fs/promises'
 import type { FileHandle } from 'node:fs/promises'
-import { join, relative, sep } from 'node:path'
+import { dirname, join, relative, sep } from 'node:path'
 import type { Config } from '../config/schema.ts'
 import { SandboxError } from './errors.ts'
 import { ExclusionMatcher } from './exclusion.ts'
@@ -10,6 +21,7 @@ import { assertEntryName, splitRelativePath } from './relative-path.ts'
 
 declare const resolvedBrand: unique symbol
 declare const createTargetBrand: unique symbol
+declare const entryBrand: unique symbol
 
 interface SandboxRoot {
   readonly name: string
@@ -38,6 +50,18 @@ export interface CreateTarget {
   readonly realPath: string
 }
 
+/** 经路径沙箱检查的已存在条目本身：最后一级是符号链接时指链接，不跟随。只能由 Sandbox 创建。 */
+export interface ResolvedEntry {
+  readonly [entryBrand]: true
+  readonly rootName: string
+  readonly segments: readonly string[]
+  /** 父文件夹的真实路径加上条目名称；条目是符号链接时指链接本身。 */
+  readonly path: string
+  /** 解析掉全部符号链接后的绝对路径；目标不存在的符号链接为 path。 */
+  readonly realPath: string
+  readonly entry: DirectoryEntry
+}
+
 /** 文件夹里的一个条目。 */
 export interface DirectoryEntry {
   readonly name: string
@@ -64,14 +88,27 @@ function isWithin(parent: string, child: string): boolean {
   return parent === sep || child === parent || child.startsWith(parent + sep)
 }
 
+function getErrorCode(error: unknown): string | undefined {
+  return (error as NodeJS.ErrnoException).code
+}
+
 function isMissing(error: unknown): boolean {
-  const code = (error as NodeJS.ErrnoException).code
+  const code = getErrorCode(error)
   return code === 'ENOENT' || code === 'ENOTDIR'
+}
+
+/** 被移动或复制的文件夹（不是指向文件夹的符号链接）是否包含目标位置。 */
+function isTargetInsideSource(source: ResolvedEntry, target: CreateTarget): boolean {
+  return (
+    source.entry.kind === 'directory' &&
+    !source.entry.isSymlink &&
+    isWithin(source.realPath, dirname(target.realPath))
+  )
 }
 
 /**
  * 根目录内所有文件系统访问的入口：把“根目录名 + 相对路径”解析成真实路径，
- * 确认它在根目录内、不命中排除规则，并在解析结果上列目录和打开文件。
+ * 确认它在根目录内、不命中排除规则，并在解析结果上列目录、读写文件和新建、移动、复制条目。
  */
 export class Sandbox {
   readonly #roots: ReadonlyMap<string, SandboxRoot>
@@ -115,6 +152,11 @@ export class Sandbox {
   async resolve(rootName: string, path: string): Promise<ResolvedPath> {
     const root = this.#getRoot(rootName)
     const segments = splitRelativePath(path)
+    // 先按请求路径检查上级文件夹：被排除的文件夹没有读取权限时，访问其中的路径会得到 EACCES，
+    // 响应就和不存在的路径不同了。
+    if (segments.length > 1 && root.matcher.isExcluded(segments.slice(0, -1), true)) {
+      throw new SandboxError('EXCLUDED', `Excluded: ${rootName}/${path}`)
+    }
     let realPath: string
     let stats: Stats
     try {
@@ -154,7 +196,7 @@ export class Sandbox {
    * @param parentPath 父文件夹相对根目录的路径。
    * @param name 新条目的名称，一个路径段。
    * @param isDirectory 新条目是否为文件夹，决定以 `/` 结尾的排除规则是否匹配。
-   * @throws SandboxError 同 resolveDirectory；名称不合法时为 INVALID_PATH。
+   * @throws SandboxError 同 resolveDirectory；名称不合法时为 INVALID_PATH；新位置命中排除规则时为 TARGET_EXCLUDED。
    */
   async resolveCreateTarget(
     rootName: string,
@@ -165,13 +207,141 @@ export class Sandbox {
     assertEntryName(name)
     const parent = await this.resolveDirectory(rootName, parentPath)
     const segments: readonly string[] = [...parent.segments, name]
-    const root = this.#getRoot(rootName)
-    if (root.matcher.isExcluded(segments, isDirectory)) {
-      throw new SandboxError('EXCLUDED', `Excluded: ${rootName}/${segments.join('/')}`)
-    }
     const realPath = join(parent.realPath, name)
-    this.#checkRealPath(realPath, isDirectory)
+    if (this.#isTargetExcluded(this.#getRoot(rootName), segments, realPath, isDirectory)) {
+      throw new SandboxError('TARGET_EXCLUDED', `Excluded: ${rootName}/${segments.join('/')}`)
+    }
     return { rootName, segments, realPath } as CreateTarget
+  }
+
+  /**
+   * 解析一个已存在的条目本身，供改名、移动和复制使用。条目能否访问和 list 的结果一致。
+   *
+   * @param path 条目相对根目录的路径，不能是根目录本身。
+   * @throws SandboxError 同 resolveDirectory（作用于父文件夹）；条目不存在、被排除或在根目录之外时为 NOT_FOUND；
+   * path 为根目录本身时为 INVALID_PATH。
+   */
+  async resolveEntry(rootName: string, path: string): Promise<ResolvedEntry> {
+    const segments = splitRelativePath(path)
+    const name = segments.at(-1)
+    if (name === undefined) {
+      throw new SandboxError('INVALID_PATH', `Not an entry: ${rootName}/${path}`)
+    }
+    const parent = await this.resolveDirectory(rootName, segments.slice(0, -1).join('/'))
+    const described = await this.#describe(
+      parent.realPath,
+      parent.segments,
+      this.#getRoot(rootName),
+      name,
+    )
+    if (described === null) {
+      throw new SandboxError('NOT_FOUND', `Not found: ${rootName}/${path}`)
+    }
+    return {
+      rootName,
+      segments,
+      path: join(parent.realPath, name),
+      realPath: described.realPath,
+      entry: described.entry,
+    } as ResolvedEntry
+  }
+
+  /** 新建位置上是否已有条目（包括目标不存在的符号链接）。 */
+  async exists(target: CreateTarget): Promise<boolean> {
+    try {
+      await lstat(target.realPath)
+      return true
+    } catch (error) {
+      if (isMissing(error)) {
+        return false
+      }
+      throw error
+    }
+  }
+
+  /**
+   * 新建空文件夹。
+   *
+   * @throws SandboxError ALREADY_EXISTS：位置上已有条目。
+   */
+  async createDirectory(target: CreateTarget): Promise<void> {
+    try {
+      await mkdir(target.realPath)
+    } catch (error) {
+      throw this.#toWriteError(error, target)
+    }
+  }
+
+  /**
+   * 新建空文件。
+   *
+   * @throws SandboxError ALREADY_EXISTS：位置上已有条目。
+   */
+  async createFile(target: CreateTarget): Promise<void> {
+    let handle: FileHandle
+    try {
+      handle = await open(
+        target.realPath,
+        constants.O_WRONLY | constants.O_CREAT | constants.O_EXCL | constants.O_NOFOLLOW,
+      )
+    } catch (error) {
+      throw this.#toWriteError(error, target)
+    }
+    await handle.close()
+  }
+
+  /**
+   * 把条目移动到新位置（改名也用它）。条目是符号链接时移动链接本身。
+   *
+   * @throws SandboxError ALREADY_EXISTS：新位置上已有条目；CROSS_DEVICE：新位置在另一个文件系统；
+   * TARGET_INSIDE_SOURCE：新位置在被移动的文件夹里面。
+   */
+  async move(source: ResolvedEntry, target: CreateTarget): Promise<void> {
+    if (isTargetInsideSource(source, target)) {
+      throw new SandboxError('TARGET_INSIDE_SOURCE', `Into itself: ${target.realPath}`)
+    }
+    // rename 会直接替换已有的文件，所以先检查。两步之间新出现的同名文件会被替换。
+    if (await this.exists(target)) {
+      throw new SandboxError('ALREADY_EXISTS', `Already exists: ${target.realPath}`)
+    }
+    try {
+      await rename(source.path, target.realPath)
+    } catch (error) {
+      if (getErrorCode(error) === 'EXDEV') {
+        throw new SandboxError('CROSS_DEVICE', `Cross-device move: ${target.realPath}`, {
+          cause: error,
+        })
+      }
+      throw error
+    }
+  }
+
+  /**
+   * 把条目复制到新位置。文件夹连同内容一起复制，跳过 list 不返回的条目、在新位置命中排除规则的条目，
+   * 以及 FIFO、套接字和设备文件；符号链接复制链接本身。复制中途出错时，已复制的部分留在新位置。
+   *
+   * @throws SandboxError ALREADY_EXISTS：新位置上已有条目；TARGET_INSIDE_SOURCE：新位置在被复制的文件夹里面；
+   * NOT_A_FILE：条目是 FIFO、套接字或设备文件。
+   */
+  async copy(source: ResolvedEntry, target: CreateTarget): Promise<void> {
+    if (isTargetInsideSource(source, target)) {
+      throw new SandboxError('TARGET_INSIDE_SOURCE', `Into itself: ${target.realPath}`)
+    }
+    if (source.entry.kind === 'other' && !source.entry.isSymlink) {
+      throw new SandboxError('NOT_A_FILE', `Not a file: ${source.path}`)
+    }
+    try {
+      await this.#copyEntry(
+        { path: source.path, realPath: source.realPath, entry: source.entry },
+        source.segments,
+        this.#getRoot(source.rootName),
+        target.realPath,
+        target.segments,
+        this.#getRoot(target.rootName),
+      )
+    } catch (error) {
+      throw this.#toWriteError(error, target)
+    }
   }
 
   /**
@@ -202,7 +372,7 @@ export class Sandbox {
       try {
         children = await this.#describeChildren(next.realPath, next.segments, root)
       } catch (error) {
-        const code = (error as NodeJS.ErrnoException).code
+        const code = getErrorCode(error)
         if (isMissing(error) || code === 'EACCES' || code === 'EPERM') {
           continue
         }
@@ -226,6 +396,116 @@ export class Sandbox {
    */
   async openForRead(file: ResolvedPath): Promise<FileHandle> {
     return open(file.realPath, constants.O_RDONLY | constants.O_NOFOLLOW)
+  }
+
+  /**
+   * 读出解析过的普通文件的全部内容。
+   *
+   * @throws SandboxError NOT_A_FILE：不是普通文件；TOO_LARGE：超过 maxBytes 字节。
+   */
+  async readFile(file: ResolvedPath, maxBytes: number): Promise<Buffer> {
+    const handle = await this.#openRegularFile(file, constants.O_RDONLY)
+    try {
+      if ((await handle.stat()).size > maxBytes) {
+        throw new SandboxError('TOO_LARGE', `Too large: ${file.realPath}`)
+      }
+      return await handle.readFile()
+    } finally {
+      await handle.close()
+    }
+  }
+
+  /**
+   * 用 data 替换解析过的普通文件的内容。原地写入，文件的所有者、权限和硬链接保持不变。
+   *
+   * @throws SandboxError NOT_A_FILE：不是普通文件。
+   */
+  async writeFile(file: ResolvedPath, data: Uint8Array): Promise<void> {
+    const handle = await this.#openRegularFile(file, constants.O_WRONLY)
+    try {
+      await handle.truncate(0)
+      await handle.writeFile(data)
+    } finally {
+      await handle.close()
+    }
+  }
+
+  async #openRegularFile(file: ResolvedPath, flags: number): Promise<FileHandle> {
+    // O_NONBLOCK：解析后被换成 FIFO 时，打开不会一直等待另一端。
+    const handle = await open(file.realPath, flags | constants.O_NOFOLLOW | constants.O_NONBLOCK)
+    if (!(await handle.stat()).isFile()) {
+      await handle.close()
+      throw new SandboxError('NOT_A_FILE', `Not a file: ${file.realPath}`)
+    }
+    return handle
+  }
+
+  async #copyEntry(
+    source: DescribedEntry & { readonly path: string },
+    sourceSegments: readonly string[],
+    sourceRoot: SandboxRoot,
+    targetPath: string,
+    targetSegments: readonly string[],
+    targetRoot: SandboxRoot,
+  ): Promise<void> {
+    const { entry } = source
+    if (entry.isSymlink) {
+      await symlink(await readlink(source.path), targetPath)
+      return
+    }
+    if (entry.kind === 'file') {
+      await copyFile(source.realPath, targetPath, constants.COPYFILE_EXCL)
+      return
+    }
+    if (entry.kind !== 'directory') {
+      return
+    }
+    const { mode } = await stat(source.realPath)
+    await mkdir(targetPath, { mode: mode & 0o7777 })
+    for (const child of await this.#describeChildren(source.realPath, sourceSegments, sourceRoot)) {
+      const { name } = child.entry
+      const childTargetPath = join(targetPath, name)
+      const childTargetSegments = [...targetSegments, name]
+      const isDirectory = child.entry.kind === 'directory'
+      if (this.#isTargetExcluded(targetRoot, childTargetSegments, childTargetPath, isDirectory)) {
+        continue
+      }
+      await this.#copyEntry(
+        { ...child, path: join(source.realPath, name) },
+        [...sourceSegments, name],
+        sourceRoot,
+        childTargetPath,
+        childTargetSegments,
+        targetRoot,
+      )
+    }
+  }
+
+  /** 写入位置按请求路径或真实路径命中排除规则。 */
+  #isTargetExcluded(
+    root: SandboxRoot,
+    segments: readonly string[],
+    realPath: string,
+    isDirectory: boolean,
+  ): boolean {
+    if (root.matcher.isExcluded(segments, isDirectory)) {
+      return true
+    }
+    try {
+      this.#checkRealPath(realPath, isDirectory)
+    } catch (error) {
+      if (error instanceof SandboxError && error.code === 'EXCLUDED') {
+        return true
+      }
+      throw error
+    }
+    return false
+  }
+
+  #toWriteError(error: unknown, target: CreateTarget): unknown {
+    return getErrorCode(error) === 'EEXIST'
+      ? new SandboxError('ALREADY_EXISTS', `Already exists: ${target.realPath}`, { cause: error })
+      : error
   }
 
   #getRoot(rootName: string): SandboxRoot {

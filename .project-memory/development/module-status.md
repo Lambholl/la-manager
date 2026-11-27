@@ -18,7 +18,7 @@ tags: [模块状态]
 
 | 模块 | 状态 | 边界与风险 | 下一步 |
 | --- | --- | --- | --- |
-| 后端（`apps/server`） | active | 已有配置读取、`/api/health`、路径沙箱、权限矩阵、登录与会话、`passwd` 子命令、浏览与搜索 | 按[工作包](work-packages.md)推进[路线图](../project/roadmap.md) M-002 |
+| 后端（`apps/server`） | active | 已有配置读取、`/api/health`、路径沙箱、权限矩阵、登录与会话、`passwd` 子命令、浏览与搜索、新建、改名、移动、复制和文本编辑 | 按[工作包](work-packages.md)推进[路线图](../project/roadmap.md) M-002 |
 | 前端（`apps/web`） | active | 只有语言选择和连接状态页面 | M-003 |
 | 打包与发布 | not-started | 无 | M-004 |
 

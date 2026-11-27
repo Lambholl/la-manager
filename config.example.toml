@@ -36,6 +36,10 @@ allowIndexing = false
 # 批量下载链接的有效期，单位小时。
 ttlHours = 24
 
+[editor]
+# 能在网页里编辑的文本文件的大小上限，单位 MiB。更大的文件只能下载。
+maxFileSizeMiB = 5
+
 [[roots]]
 # 根目录名出现在网址里，只能包含字母、数字、点、下划线和连字符。
 name = "files"
