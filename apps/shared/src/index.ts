@@ -1,3 +1,5 @@
+export { ARCHIVE_ROUTE, archiveQuerySchema } from './api/archive.ts'
+export type { ArchiveQuery } from './api/archive.ts'
 export {
   DIRECT_LINK_PREFIX,
   DOWNLOAD_LINKS_PATH,

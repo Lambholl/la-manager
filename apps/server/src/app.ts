@@ -10,6 +10,7 @@ import { SessionCodec } from './auth/session.ts'
 import type { Config } from './config/schema.ts'
 import { KEY_LENGTH } from './data-dir/keys.ts'
 import { HttpError, fromFileSystemError, fromSandboxError } from './http-error.ts'
+import { registerArchiveRoutes } from './routes/archive.ts'
 import { registerDownloadRoutes } from './routes/downloads.ts'
 import { registerFileOperationRoutes } from './routes/file-operations.ts'
 import { registerFileRoutes } from './routes/files.ts'
@@ -94,6 +95,7 @@ export function createApp(config: Config, options: AppOptions): FastifyInstance 
   registerTextRoutes(app, { config, sandbox: options.sandbox })
   registerTrashRoutes(app, { config, sandbox: options.sandbox, clock })
   registerUploadRoutes(app, { config, sandbox: options.sandbox, clock })
+  registerArchiveRoutes(app, { config, sandbox: options.sandbox, clock })
   const saveDownloadLinkKey = options.saveDownloadLinkKey ?? (async () => {})
   registerDownloadRoutes(app, {
     config,

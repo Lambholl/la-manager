@@ -10,7 +10,7 @@ export type Operation =
   | 'archive'
   /** 生成批量下载链接。 */
   | 'createDownloadLinks'
-  /** 上传、新建、重命名、移动、复制、删除、编辑、解压。 */
+  /** 上传、新建、重命名、移动、复制、删除、编辑。 */
   | 'write'
   /** 回收站的查看、还原、彻底删除、清空。 */
   | 'manageTrash'

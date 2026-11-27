@@ -30,7 +30,7 @@ tags: [架构]
 | `apps/server/src/config` | 读取并校验配置文件：环境变量 `LA_MANAGER_CONFIG` 指定路径，默认 `/etc/la-manager/config.toml`；各键的含义见仓库根目录的 `config.example.toml` | 配置只在启动时读取一次；`passwd` 子命令改写配置文件 |
 | `apps/server/src/auth` | 密码校验（scrypt）、加密 cookie 会话、CSRF、登录限流和失败日志、身份判断、按权限矩阵授权、下载链接签名与校验 | 见 [ADR-0004](../decisions/ADR-0004-single-user-auth-without-database.md) |
 | `apps/server/src/sandbox` | 路径沙箱：把“根目录名 + 相对路径”解析成真实路径，确认在根目录内且不命中排除规则（REQ-015） | 唯一允许用用户输入的路径调用 `node:fs` 的模块；见 [ADR-0006](../decisions/ADR-0006-file-access-boundary.md) |
-| `apps/server/src/files` | 列目录、上传、下载、复制、移动、回收站、归档解压与打包 | 文件路径只从路径沙箱取得 |
+| `apps/server/src/files` | 列目录、上传、下载、复制、移动、回收站、打包下载 | 文件路径只从路径沙箱取得 |
 | `apps/server/src/routes` | HTTP 路由，组合上面各模块 | 只返回错误码和参数，不返回界面文字 |
 | `apps/server/src/platform` | 与操作系统相关的实现：文件所有者和权限显示、磁盘空间、默认路径 | 目前只有 Linux 实现；其他模块不直接判断 `process.platform` |
 | `apps/web` | React 界面：主题、文件列表、预览、编辑器、语言包 | 只通过 `/api/` 与后端通信；见 [ADR-0003](../decisions/ADR-0003-ui-headless-components-and-editor.md) |

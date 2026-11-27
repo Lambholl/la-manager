@@ -40,4 +40,7 @@ tags: [实现]
 | 进行中的上传只在内存里 | `UploadManager` 在内存里记录每次上传；超过 `UPLOAD_IDLE_TIMEOUT_MS` 没有收到内容的上传被丢弃，应用关闭时丢弃全部，启动时清空各根目录的 `.la-uploads/` | 不用为上传状态另存文件；服务重启后客户端重新上传 | `apps/server/src/files/uploads.ts`、`apps/server/src/main.ts` |
 | 上传内容不经缓存 | `application/octet-stream` 的解析器把请求流原样交给路由，`Sandbox.writeUpload` 边读边按位置写，自己检查块大小上限；Fastify 的 `bodyLimit` 对这种解析器不生效 | 服务进程内存不随文件大小增长 | `apps/server/src/routes/uploads.ts` |
 | 客户端中途断开不写错误日志 | 错误处理遇到 `ECONNRESET` 且请求流已中断时直接返回，不写日志 | 取消上传时浏览器会中断正在发送的请求，这是正常操作 | `apps/server/src/app.ts` |
+| zip 的写法 | 不压缩（store）；文件的 CRC 和大小写在内容之后的数据描述符里，边读边算；文件名带 UTF-8 标记；另写扩展时间戳字段，DOS 时间按服务器本地时区；开始时文件已达 `ZIP64_LIMIT` 的项从本地头起用 ZIP64，偏移和条目数超出时只在中央目录和结尾记录里用 ZIP64；打包途中文件长过 `ZIP64_LIMIT` 时中断 | 不知道 CRC 就能开始发送；CRC 用 `node:zlib` 的 `crc32`（Node 22.2 起） | `apps/server/src/files/zip.ts` |
+| 打包下载的条目 | 选中的条目在发送前逐个解析，出错时整个请求返回错误；之后遍历中每个文件重新经路径沙箱解析再打开，打开失败（已删除、被换成别的类型或命中排除规则、没有权限）时跳过；开始发送后的其他错误只能中断连接 | 响应头发出后不能再改状态码 | `apps/server/src/files/archive.ts`、`apps/server/src/routes/archive.ts` |
+| 打包大量小文件慢 | 每个文件要遍历、解析、打开、读取、关闭，约 8 次文件系统调用；在开发虚拟机上约 2 ms 一个文件，7 万个小文件用了约 140 秒 | 时间花在逐个文件的系统调用上，和 zip 写入无关；需要提速时可以预先打开后面的文件 | `apps/server/src/files/archive.ts` |
 | 签名密钥绑定密码哈希 | 实际签名用 HMAC(密钥文件, 密码哈希) 算出的密钥 | `passwd` 只改配置文件、不碰数据目录，改密码后重启服务，旧链接即失效 | `apps/server/src/auth/download-links.ts` |

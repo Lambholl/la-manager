@@ -2,7 +2,7 @@
 doc_type: test-cases
 status: active
 id_prefix: TC
-id_high_water: 24
+id_high_water: 26
 updated: 2026-11-27
 tags: [测试用例]
 ---
@@ -37,5 +37,7 @@ tags: [测试用例]
 | TC-022 | 下载 | Range 和条件请求 | `pnpm test`（`apps/server/test/downloads.test.mjs`） | 系统临时目录里的合成根目录 | 单个范围、后缀范围、开放结尾和越界结尾返回 206；起点越界返回 416 和 `bytes */大小`；写法不对或多个范围返回完整文件；`If-Range` 与 ETag 或日期相同时按范围返回，不同或为弱 ETag 时返回完整文件；`If-None-Match` 返回 304 | passed |
 | TC-023 | 下载 | 签名下载链接 | `pnpm test`（`apps/server/test/downloads.test.mjs`） | 系统临时目录里的合成根目录 | 私有根目录生成签名链接，不登录可下载并续传；文件夹展开且跳过被排除的内容；公开根目录给直链，地址按 `publicUrl` 或可信代理的 `X-Forwarded-Proto` 拼出；签名被篡改或过期时 403；作废和改密码后旧链接 403、新链接可用；下载时重新检查排除规则；访客不能生成或作废 | passed |
 | TC-024 | 上传 | 分块上传、上限、排除、同名、取消和中断 | `pnpm test`（`apps/server/test/uploads.test.mjs`） | 系统临时目录里的合成根目录 | 分块收齐后文件出现在目标位置，缺少的子文件夹随即新建，空文件发送一次空内容后出现；块超过 `chunkSizeBytes` 或超出文件大小时 413，文件超过 `upload.maxFileSizeMiB` 时开始上传就 413；目标文件或文件夹被排除时 403；`fail` 开始时 409，`rename` 用编号名称，`overwrite` 把已有文件移入回收站；取消、中途出错、闲置超时和应用关闭后不留下目标文件和临时文件，中途出错后可从原位置重发；`offset` 超过已收到的字节数时 409；访客 401；跨文件系统时 409 `CROSS_DEVICE`（没有不同的文件系统时跳过） | passed |
+| TC-025 | 打包下载 | 内容、命名、排除、权限和限频 | `pnpm test`（`apps/server/test/archive.test.mjs`） | 系统临时目录里的合成根目录；读 zip 的用例需要 `python3`，没有时跳过 | Python `zipfile` 读出的内容和 CRC 正确，含空文件夹和 UTF-8 文件名，跳过被排除的内容和 FIFO；多选时只含选中项；归档按选中项或所在文件夹命名；选中项不存在或被排除时 404；访客未开 `visitor.allowArchive` 时 401，私有根目录 404，超频 429 | passed |
+| TC-026 | 打包下载 | ZIP64 | 手动：用 `listArchiveEntries` 和 `writeZip` 把文件夹写成 zip 文件，再用 Python `zipfile`、`unzip -t`、`7z t` 校验 | 稀疏文件做的 4.5 GiB 文件；含 70000 个小文件的文件夹 | 三种实现都读出正确内容且校验通过；打包 4.5 GiB 文件时进程常驻内存约 143 MiB | passed |
 
 状态：`passed`、`partial`（已有证据但仍有场景未覆盖）、`failed`。

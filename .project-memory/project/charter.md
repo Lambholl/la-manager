@@ -26,7 +26,7 @@ tags: [目标]
 | --- | --- | --- |
 | 提供完整的单用户 Web 文件管理功能 | [产品需求](../requirements/product.md)中 P0 需求全部通过[验收](../testing/acceptance.md) | active |
 | 以 deb 包交付，作为 systemd 服务运行 | deb 包在干净的 Debian 12、13 上能安装、启动、升级并保留配置、卸载 | active |
-| 访问不越出配置的根目录 | 路径穿越、符号链接逃逸和归档条目越界都有长期测试并通过 | active |
+| 访问不越出配置的根目录 | 路径穿越和符号链接逃逸都有长期测试并通过 | active |
 
 ## 不做的事
 

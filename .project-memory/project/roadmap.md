@@ -20,7 +20,6 @@ tags: [路线图]
 
 | ID | 里程碑 | 目标 | 计划时间 | 状态 |
 | --- | --- | --- | --- | --- |
-| M-002 | 后端核心 | 路径沙箱、文件操作接口、上传下载、归档、登录与会话、登录限流、权限矩阵、公开访问、签名下载链接、`passwd` 子命令（REQ-001 至 REQ-011、REQ-015 至 REQ-017） | 待维护者决定 | active |
 | M-003 | 前端 | Neumorphism 主题、文件列表与操作、预览、编辑器、三种语言（REQ-012、REQ-013 及各功能的界面） | 待维护者决定 | planned |
 | M-004 | 打包与发布 | pkg 可执行文件、deb 包、systemd 单元、GitHub Actions 发布工作流（REQ-014） | 待维护者决定 | planned |
 
@@ -28,4 +27,4 @@ tags: [路线图]
 
 | 优先级 | 事项 | 依赖 | 状态 |
 | --- | --- | --- | --- |
-| 1 | M-002 按[工作包](../development/work-packages.md)推进 WP-005，WP-009 等 Q-009 有结论 | 无 | active |
+| 1 | M-003 前端，开工前拆分[工作包](../development/work-packages.md) | 无 | planned |

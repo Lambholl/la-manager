@@ -7,7 +7,7 @@ tags: [接口]
 
 # 接口
 
-路径常量和请求、响应的 zod schema 在 `apps/shared/src/api/`。出错时响应体为 `{ code, retryAfterSeconds? }`，错误码见 `errorCodeSchema`；时间一律是 Unix 毫秒时间戳。`visitor.allowIndexing` 关闭时所有响应带 `X-Robots-Tag: noindex`。服务进程没有权限读写文件时返回 403 `PERMISSION_DENIED`。读取文本属于权限矩阵的“列目录、预览”操作，访客只能读取公开根目录；新建、改名、移动、复制、删除、保存文本和上传属于“写入”操作，回收站接口属于“回收站”操作，访客都返回 401。
+路径常量和请求、响应的 zod schema 在 `apps/shared/src/api/`。出错时响应体为 `{ code, retryAfterSeconds? }`，错误码见 `errorCodeSchema`；时间一律是 Unix 毫秒时间戳。`visitor.allowIndexing` 关闭时所有响应带 `X-Robots-Tag: noindex`。服务进程没有权限读写文件时返回 403 `PERMISSION_DENIED`。读取文本属于权限矩阵的“列目录、预览”操作，访客只能读取公开根目录；新建、改名、移动、复制、删除、保存文本和上传属于“写入”操作，打包下载属于“打包下载”操作，回收站接口属于“回收站”操作，访客都返回 401。
 
 | 接口 | 输入 | 输出 | 错误 | 兼容性要求 |
 | --- | --- | --- | --- | --- |
@@ -33,6 +33,7 @@ tags: [接口]
 | `POST /api/roots/:root/trash/restore` | `{ id, onConflict }`（同移动） | `{ path, entry }`；原文件夹不存在时逐级新建 | 404 `NOT_FOUND`（没有这一项）；同移动的冲突错误；403 `PATH_EXCLUDED` | 无 |
 | `POST /api/roots/:root/trash/purge` | `{ id }` | 204 | 404 `NOT_FOUND`；409 `CONTAINS_EXCLUDED`（按原路径判断） | 无 |
 | `POST /api/roots/:root/trash/empty` | 无 | 204，同时删除记录缺失或损坏的项 | 409 `CONTAINS_EXCLUDED`：有一项按原路径判断含被排除的内容，此时什么都不删 | 无 |
+| `GET /api/roots/:root/archive` | `path`（查询参数，文件夹）；`names`（可重复，`path` 里选中的条目名称，不写时打包 `path` 本身） | 不压缩的 zip，`Content-Type: application/zip`，`attachment`，文件名为选中的那一项、多项时为所在文件夹（根目录本身为根目录名）加 `.zip`；文件夹展开为其中全部内容，跳过被排除的内容、FIFO 等特殊文件，以及打包途中被删除或无法读取的文件；文件名按 UTF-8 写入；超过 4 GiB 的文件和超过 65535 项时用 ZIP64；没有 `HEAD` | 访客未开 `visitor.allowArchive` 时 401；访客超频 429 `RATE_LIMITED`；选中的条目不存在或被排除时 404；`path` 同列目录；开始发送后出错时中断连接 | 无 |
 | `GET`、`HEAD /f/<根目录名>/<相对路径>` | 可选查询参数 `download`；`Range`、`If-Range`、`If-None-Match` 请求头 | 文件内容；默认 `inline`，带 `download` 或为 HTML、XHTML、XML、SVG 时 `attachment`；响应头 `ETag`、`Last-Modified`、`Accept-Ranges`、`Cache-Control: no-cache`、`Content-Disposition`（`filename` 和 `filename*`）、`X-Content-Type-Options: nosniff`、`Content-Security-Policy: sandbox`；单个范围返回 206，多个范围或写法不对时返回完整文件 | 访客请求私有根目录或被排除的路径 404；416 `RANGE_NOT_SATISFIABLE`（带 `Content-Range: bytes */大小`）；304；400 `NOT_A_FILE` | 地址形式由已发出的直链决定，不能改 |
 | `GET`、`HEAD /dl/<token>/<文件名>` | 同直链（没有 `download`） | 同直链，总是 `attachment`；文件名一段只给下载器命名用 | 403 `INVALID_DOWNLOAD_LINK`（签名不符、已过期、已作废或改过密码）；文件已不存在或被排除时 404 | token 格式随签名密钥一起作废，可以改 |
 | `POST /api/download-links` | `{ root, paths }` | `{ urls, isTruncated }`；文件夹展开为各级子文件夹里的文件，跳过被排除的内容；公开根目录给直链，私有根目录给有效期 `downloadLinks.ttlHours` 的签名链接；地址前缀用 `server.publicUrl`，没有配置时用 `Host` 头和可信代理的 `X-Forwarded-Proto`；超过 `DOWNLOAD_LINK_LIMIT` 时截断 | 访客 401；路径同列目录 | 无 |

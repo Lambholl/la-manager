@@ -18,7 +18,7 @@ tags: [代码地图]
 | `apps/server/src/auth/` | 身份判断、授权和 CSRF 钩子（`auth-hooks.ts`）、会话 cookie、密码哈希、登录限流、客户端 IP、签名下载链接 | 每个路由在 `config.operation` 声明操作；按根目录授权用 `assertRootAccess` |
 | `apps/server/src/routes/` | 各组接口的路由；`file-response.ts` 发送文件内容（条件请求、Range、安全头） | 路由参数用 `apps/shared` 的 schema 校验 |
 | `apps/server/src/http-error.ts` | 带状态码和错误码的错误，由 `app.ts` 的错误处理转成响应；路径沙箱的拒绝和文件系统的权限错误在这里换成错误码 | 不存在、被排除、越界和未知根目录必须得到相同的响应 |
-| `apps/server/src/files/` | 不碰文件系统的文件操作逻辑：同名冲突的处理和编号名称、按配置选择删除方式、逐级新建文件夹、文本解码和内容版本标识、HTTP Range 解析、Content-Type 和 Content-Disposition、进行中上传的管理（`uploads.ts`） | 文件系统访问交给 `Sandbox` |
+| `apps/server/src/files/` | 不碰文件系统的文件操作逻辑：同名冲突的处理和编号名称、按配置选择删除方式、逐级新建文件夹、文本解码和内容版本标识、HTTP Range 解析、Content-Type 和 Content-Disposition、进行中上传的管理（`uploads.ts`）、zip 写入（`zip.ts`）和打包条目的列出（`archive.ts`） | 文件系统访问交给 `Sandbox` |
 | `apps/server/src/request-limiter.ts` | 按 IP 限制请求次数（访客搜索，以后的访客打包下载） | 无 |
 | `apps/server/src/data-dir/` | 数据目录里的密钥文件：读取或生成，作废下载链接时替换 | 可以导入 `node:fs`（ESLint 登记的例外） |
 | `apps/server/src/cli/` | 子命令（`passwd`） | 输出给管理员看的中文 |
