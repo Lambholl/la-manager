@@ -1,0 +1,61 @@
+---
+doc_type: adr
+status: accepted
+updated: 2026-11-27
+tags: [决定, 打包, 发布, deb]
+---
+
+# ADR-0005 以内嵌 Node 的可执行文件打 deb 包
+
+## 目录
+
+- [状态](#状态)
+- [替代关系](#替代关系)
+- [背景](#背景)
+- [决定](#决定)
+- [理由](#理由)
+- [影响](#影响)
+- [替代方案](#替代方案)
+
+## 状态
+
+accepted
+
+## 替代关系
+
+| 被替代的 ADR | 原路径 | 原因 |
+| --- | --- | --- |
+| 无 | 无 | 新决定 |
+
+## 背景
+
+目标系统是 Debian 12、13。Debian 13 软件源里的 nodejs 是 20.x，上游已停止维护。以后可能要出 Windows 可执行文件。
+
+## 决定
+
+1. 后端用 esbuild 打成单个文件，再用 `@yao-pkg/pkg` 打成内嵌 Node 的 linux-x64 可执行文件。内嵌 Node 的主版本选打包时上游仍在维护的 LTS（目标 Node 24），`@types/node` 跟随该主版本。
+2. deb 包用 `dpkg-deb` 直接构建，包名 `la-manager`，只打 amd64。安装布局见[架构总览](../architecture/overview.md#安装布局)。
+3. `/etc/la-manager/config.toml` 登记为 conffile，升级不覆盖修改过的配置。
+4. 维护脚本：`postinst` 创建系统用户 `la-manager`、生成初始配置、启用并启动服务；`prerm` 停止服务；`postrm purge` 删除配置、数据目录和系统用户。
+5. systemd 单元以 `la-manager` 用户运行，开启 `NoNewPrivileges`、`ProtectSystem=strict`、`PrivateTmp`，可写路径通过 `ReadWritePaths` 登记，部署方用 drop-in 增加根目录。
+6. 发布：在 `master` 的提交上打 `vX.Y.Z` tag，GitHub Actions 在 `ubuntu-22.04` 上构建并创建草稿 Release，产物命名 `la-manager-<版本>-linux-amd64.deb`。
+
+## 理由
+
+- 内嵌 Node 让服务器不依赖系统 Node 的版本，也不需要安装 NodeSource 等第三方源。
+- galgame-savedata-sync 已在 Windows 和 Linux 上用 `@yao-pkg/pkg` 打包 Node 进程，流程和坑都已知；以后出 Windows 可执行文件走同一条路。
+- 项目没有 Tauri 等自带打包器的框架，`dpkg-deb` 是最少依赖的构建方式。
+- 在 `ubuntu-22.04` 上构建，可执行文件要求的 glibc 不高于 2.35，Debian 12（2.36）和 13 都能运行。
+
+## 影响
+
+- 好处：安装后不用另装运行时；Windows 版可以复用打包脚本。
+- 代价：deb 包约 100 MB；内嵌 Node 只带英文区域数据，后端不能用依赖区域数据的接口；Node 安全更新要重新发版。
+
+## 替代方案
+
+| 方案 | 没采用的原因 |
+| --- | --- |
+| `Depends: nodejs`，用系统 Node | Debian 13 的 nodejs 20.x 已停止上游维护；代码要长期兼容旧版本 |
+| Node 官方 SEA（单可执行应用） | pkg 的打包流程已在 galgame-savedata-sync 中验证；换 SEA 要重新验证资源打包和发布流程 |
+| nfpm 等打包工具 | 多一个 Go 工具依赖；`dpkg-deb` 已够用 |
