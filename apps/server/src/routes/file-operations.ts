@@ -1,10 +1,12 @@
 import type { FastifyInstance, FastifyRequest } from 'fastify'
 import {
   COPY_PATH,
+  DELETE_ROUTE,
   ENTRIES_ROUTE,
   MOVE_PATH,
   RENAME_ROUTE,
   createEntryRequestSchema,
+  deleteRequestSchema,
   moveCopyRequestSchema,
   renameRequestSchema,
   rootParamsSchema,
@@ -12,7 +14,8 @@ import {
 import type { EntryResponse, MoveCopyResponse } from '@la-manager/shared'
 import { assertRootAccess } from '../auth/auth-hooks.ts'
 import type { Config } from '../config/schema.ts'
-import { findAvailableTarget } from '../files/names.ts'
+import { resolveConflictTarget } from '../files/conflicts.ts'
+import { discardEntry } from '../files/discard.ts'
 import type { Sandbox } from '../sandbox/sandbox.ts'
 import { parseInput } from './parse-input.ts'
 
@@ -20,14 +23,17 @@ import { parseInput } from './parse-input.ts'
 export interface FileOperationRouteDependencies {
   readonly config: Config
   readonly sandbox: Sandbox
+  /** 当前时间（Unix 毫秒时间戳），记作回收站的删除时间。 */
+  readonly clock: () => number
 }
 
-/** 注册新建、改名、移动和复制的路由。 */
+/** 注册新建、改名、移动、复制和删除的路由。 */
 export function registerFileOperationRoutes(
   app: FastifyInstance,
   dependencies: FileOperationRouteDependencies,
 ): void {
-  const { config, sandbox } = dependencies
+  const { config, sandbox, clock } = dependencies
+  const isTrashEnabled = config.trash.isEnabled
 
   async function describe(rootName: string, segments: readonly string[]) {
     return (await sandbox.resolveEntry(rootName, segments.join('/'))).entry
@@ -39,11 +45,21 @@ export function registerFileOperationRoutes(
     assertRootAccess(request, config, destination.root)
     const resolved = await sandbox.resolveEntry(source.root, source.path)
     const { name, kind } = resolved.entry
-    const isDirectory = kind === 'directory'
-    const target =
-      onConflict === 'rename'
-        ? await findAvailableTarget(sandbox, destination.root, destination.path, name, isDirectory)
-        : await sandbox.resolveCreateTarget(destination.root, destination.path, name, isDirectory)
+    const target = await resolveConflictTarget(sandbox, {
+      rootName: destination.root,
+      directoryPath: destination.path,
+      name,
+      isDirectory: kind === 'directory',
+      onConflict,
+      replace: async (existing) => {
+        sandbox.assertCanReplace(existing, resolved)
+        await discardEntry(sandbox, existing, {
+          isTrashEnabled,
+          isPermanent: false,
+          nowMs: clock(),
+        })
+      },
+    })
     await (isCopy ? sandbox.copy(resolved, target) : sandbox.move(resolved, target))
     return {
       path: target.segments.join('/'),
@@ -83,6 +99,15 @@ export function registerFileOperationRoutes(
       return { entry: await describe(root, target.segments) }
     },
   )
+
+  app.post(DELETE_ROUTE, { config: { operation: 'write' } }, async (request, reply) => {
+    const { root } = parseInput(rootParamsSchema, request.params)
+    assertRootAccess(request, config, root)
+    const { path, isPermanent } = parseInput(deleteRequestSchema, request.body)
+    const entry = await sandbox.resolveEntry(root, path)
+    await discardEntry(sandbox, entry, { isTrashEnabled, isPermanent, nowMs: clock() })
+    return reply.code(204).send()
+  })
 
   app.post(MOVE_PATH, { config: { operation: 'write' } }, (request) => moveOrCopy(request, false))
   app.post(COPY_PATH, { config: { operation: 'write' } }, (request) => moveOrCopy(request, true))

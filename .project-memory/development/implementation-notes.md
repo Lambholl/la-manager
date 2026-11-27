@@ -31,3 +31,6 @@ tags: [实现]
 | 移动前检查目标是否存在 | `Sandbox.move` 先 `lstat` 目标，再 `rename` | `rename` 会直接替换已有的文件；两步之间新出现的同名文件仍会被替换 | `apps/server/src/sandbox/sandbox.ts` |
 | 打开文件带 `O_NONBLOCK` | 读写文本前打开文件时加 `O_NONBLOCK`，再确认是普通文件 | 解析后被换成 FIFO 时，不加这个标志打开会一直等待另一端 | `apps/server/src/sandbox/sandbox.ts` |
 | 先按请求路径检查上级文件夹的排除 | `Sandbox.resolve` 在访问文件系统前检查上级文件夹是否被排除 | 被排除的文件夹没有读取权限时，访问其中的路径会得到 403 `PERMISSION_DENIED`，与不存在的路径的 404 不同 | `apps/server/src/sandbox/sandbox.ts` |
+| 回收站的存储格式 | 每个根目录的 `.la-trash/`（权限 0700）下，每项是文件夹 `<删除时间毫秒>-<随机十六进制>/`，内含记录原路径和删除时间的 `info.json`，以及改名为 `item` 的被删除条目；记录缺失或损坏的项不列出，清空时一并删除 | 原名称可能就是 `info.json`；格式落在用户的根目录里，改格式时要能读旧的项 | `apps/server/src/sandbox/trash.ts` |
+| 删除前检查被排除的内容 | 递归检查文件夹里有没有 list 不会返回的条目，不进入符号链接；回收站里的项只按原路径检查 | 删除会销毁用户在界面上看不到的内容；回收站里内容的真实路径都在被排除的 `.la-trash/` 里 | `apps/server/src/sandbox/sandbox.ts` |
+| 覆盖前的检查 | 先确认被覆盖的条目不是源本身、不包含源，也不在被移动或复制的文件夹里，再删除它 | 删除之后再失败，被覆盖的条目已经进了回收站 | `apps/server/src/sandbox/sandbox.ts` 的 `assertCanReplace` |

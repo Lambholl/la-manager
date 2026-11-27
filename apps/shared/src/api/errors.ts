@@ -18,10 +18,14 @@ export const errorCodeSchema = z.enum([
   'PATH_EXCLUDED',
   // 目标位置已有同名条目。
   'ALREADY_EXISTS',
-  // 移动的源和目标不在同一个文件系统。
+  // 移动或移入回收站时，源和目标不在同一个文件系统。
   'CROSS_DEVICE',
   // 把文件夹移动或复制到它自己里面。
   'TARGET_INSIDE_SOURCE',
+  // 要覆盖的条目就是被移动、复制的条目，或者包含它。
+  'SOURCE_INSIDE_TARGET',
+  // 要删除或覆盖的文件夹里有被排除的内容。
+  'CONTAINS_EXCLUDED',
   // 服务进程没有读写这个位置的权限。
   'PERMISSION_DENIED',
   // 文件超过可编辑文本的大小上限。

@@ -30,6 +30,7 @@ export function fromSandboxError(error: SandboxError): HttpError {
     case 'NOT_A_DIRECTORY':
     case 'NOT_A_FILE':
     case 'TARGET_INSIDE_SOURCE':
+    case 'SOURCE_INSIDE_TARGET':
       return new HttpError(400, error.code)
     case 'UNKNOWN_ROOT':
     case 'NOT_FOUND':
@@ -40,6 +41,7 @@ export function fromSandboxError(error: SandboxError): HttpError {
       return new HttpError(403, 'PATH_EXCLUDED')
     case 'ALREADY_EXISTS':
     case 'CROSS_DEVICE':
+    case 'CONTAINS_EXCLUDED':
       return new HttpError(409, error.code)
     case 'TOO_LARGE':
       return new HttpError(413, 'FILE_TOO_LARGE')

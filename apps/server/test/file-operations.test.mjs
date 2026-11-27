@@ -296,6 +296,69 @@ describe('移动', () => {
   )
 })
 
+describe('覆盖', () => {
+  test('移动时覆盖已有的同名条目，被覆盖的条目移入回收站', async () => {
+    await writeFile(inBase('public', 'a.txt'), 'old')
+    const send = await loginAs(await buildApp())
+    const response = await send({
+      method: 'POST',
+      url: '/api/move',
+      payload: {
+        source: { root: 'public', path: 'docs/a.txt' },
+        destination: { root: 'public', path: '' },
+        onConflict: 'overwrite',
+      },
+    })
+    assert.equal(response.json().path, 'a.txt')
+    assert.equal(await readFile(inBase('public', 'a.txt'), 'utf8'), 'a')
+    const trash = await send({ method: 'GET', url: '/api/roots/public/trash' })
+    assert.deepEqual(
+      trash.json().items.map((item) => item.path),
+      ['a.txt'],
+    )
+  })
+
+  test('覆盖的条目是源本身或包含源时返回 400 SOURCE_INSIDE_TARGET，什么都不变', async () => {
+    await mkdir(inBase('public', 'docs', 'docs'))
+    const send = await loginAs(await buildApp())
+    // 第一个请求覆盖源本身；第二个请求要覆盖的 public/docs 包含源 public/docs/docs。
+    const requests = [
+      { source: 'docs/a.txt', destination: 'docs' },
+      { source: 'docs/docs', destination: '' },
+    ]
+    for (const { source, destination } of requests) {
+      const response = await send({
+        method: 'POST',
+        url: '/api/copy',
+        payload: {
+          source: { root: 'public', path: source },
+          destination: { root: 'public', path: destination },
+          onConflict: 'overwrite',
+        },
+      })
+      assert.equal(response.json().code, 'SOURCE_INSIDE_TARGET', source)
+    }
+    assert.equal(await readFile(inBase('public', 'docs', 'a.txt'), 'utf8'), 'a')
+  })
+
+  test('被覆盖的文件夹里有被排除的内容时返回 409，源和目标都不变', async () => {
+    await mkdir(inBase('private', 'docs', '.git'), { recursive: true })
+    const send = await loginAs(await buildApp())
+    const response = await send({
+      method: 'POST',
+      url: '/api/move',
+      payload: {
+        source: { root: 'public', path: 'docs' },
+        destination: { root: 'private', path: '' },
+        onConflict: 'overwrite',
+      },
+    })
+    assert.equal(response.json().code, 'CONTAINS_EXCLUDED')
+    assert.equal(await exists(inBase('public', 'docs', 'a.txt')), true)
+    assert.equal(await exists(inBase('private', 'docs', '.git')), true)
+  })
+})
+
 describe('复制', () => {
   test('复制文件夹时跳过源和目标位置排除的内容，符号链接复制链接本身', async () => {
     const send = await loginAs(await buildApp())

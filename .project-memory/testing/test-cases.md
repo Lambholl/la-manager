@@ -2,7 +2,7 @@
 doc_type: test-cases
 status: active
 id_prefix: TC
-id_high_water: 16
+id_high_water: 20
 updated: 2026-11-27
 tags: [测试用例]
 ---
@@ -29,5 +29,9 @@ tags: [测试用例]
 | TC-014 | 文件操作 | 移动 | `pnpm test`（`apps/server/test/file-operations.test.mjs`） | 系统临时目录里的合成根目录 | 跨根目录移动文件夹，被排除的内容随之移动；移动到自身里面时 400；同名时 409，`rename` 改用编号名称；目标被排除时 403 且源不变；跨文件系统时 409 `CROSS_DEVICE` 且源不变（系统临时目录和 `/dev/shm` 在同一个文件系统时跳过） | passed |
 | TC-015 | 文件操作 | 复制 | `pnpm test`（`apps/server/test/file-operations.test.mjs`） | 系统临时目录里的合成根目录 | 复制文件夹时跳过源和目标位置排除的内容，符号链接复制链接本身；复制到自身里面时 400 且不留下内容；同一文件夹内 `rename` 生成副本 | passed |
 | TC-016 | 文本编辑 | 读取、保存、冲突、上限 | `pnpm test`（`apps/server/test/file-operations.test.mjs`） | 系统临时目录里的合成根目录 | 访客能读取公开根目录里的文本，私有根目录 404；保存后 BOM、权限和 inode 不变；读取后文件被修改时保存返回 409 且文件不变；超过 `editor.maxFileSizeMiB` 时读取和保存都返回 413；非 UTF-8 返回 415，文件夹返回 400 | passed |
+| TC-017 | 删除 | 回收站、彻底删除、排除、链接、跨文件系统 | `pnpm test`（`apps/server/test/trash.test.mjs`） | 系统临时目录里的合成根目录 | 访客对删除和回收站接口得到 401；回收站开启时移入回收站并记下原路径和删除时间；回收站关闭或 `isPermanent` 时直接删除；文件夹含被排除内容时 409 且不变；符号链接只删链接本身；跨文件系统时 409 `CROSS_DEVICE` 且不留下回收站记录（没有不同的文件系统时跳过） | passed |
+| TC-018 | 回收站 | 还原 | `pnpm test`（`apps/server/test/trash.test.mjs`） | 系统临时目录里的合成根目录 | 还原回到原位；原文件夹不存在时逐级重建；原路径被占用时默认 409，`rename` 用编号名称，`overwrite` 把占用的条目移入回收站 | passed |
+| TC-019 | 回收站 | 彻底删除和清空 | `pnpm test`（`apps/server/test/trash.test.mjs`） | 系统临时目录里的合成根目录 | 彻底删除只删一项，清空删除全部；id 不是回收站格式（含 `..`）时 404 且回收站之外的文件不受影响；有一项按原路径含被排除内容时清空返回 409 且什么都不删 | passed |
+| TC-020 | 文件操作 | 覆盖 | `pnpm test`（`apps/server/test/file-operations.test.mjs`） | 系统临时目录里的合成根目录 | 移动时覆盖同名条目，被覆盖的条目进回收站；被覆盖的条目是源本身或包含源时 400；被覆盖的文件夹含被排除内容时 409，源和目标都不变 | passed |
 
 状态：`passed`、`partial`（已有证据但仍有场景未覆盖）、`failed`。

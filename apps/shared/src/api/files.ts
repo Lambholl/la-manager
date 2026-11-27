@@ -7,14 +7,9 @@ export const ENTRIES_ROUTE = '/api/roots/:root/entries'
 /** 搜索的路由模式，`:root` 为根目录名。 */
 export const SEARCH_ROUTE = '/api/roots/:root/search'
 
-/** 列目录的地址。 */
-export function getEntriesPath(rootName: string): string {
-  return ENTRIES_ROUTE.replace(':root', encodeURIComponent(rootName))
-}
-
-/** 搜索的地址。 */
-export function getSearchPath(rootName: string): string {
-  return SEARCH_ROUTE.replace(':root', encodeURIComponent(rootName))
+/** 把带 `:root` 的路由模式填成具体根目录的地址。 */
+export function getRootRoutePath(route: string, rootName: string): string {
+  return route.replace(':root', encodeURIComponent(rootName))
 }
 
 /** 带 `:root` 的路由参数的 schema。 */

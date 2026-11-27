@@ -11,6 +11,7 @@ import { registerFileOperationRoutes } from './routes/file-operations.ts'
 import { registerFileRoutes } from './routes/files.ts'
 import { registerSessionRoutes } from './routes/session.ts'
 import { registerTextRoutes } from './routes/text.ts'
+import { registerTrashRoutes } from './routes/trash.ts'
 import { SandboxError } from './sandbox/errors.ts'
 import type { Sandbox } from './sandbox/sandbox.ts'
 
@@ -76,7 +77,8 @@ export function createApp(config: Config, options: AppOptions): FastifyInstance 
     writeAuthLog,
   })
   registerFileRoutes(app, { config, sandbox: options.sandbox, clock })
-  registerFileOperationRoutes(app, { config, sandbox: options.sandbox })
+  registerFileOperationRoutes(app, { config, sandbox: options.sandbox, clock })
   registerTextRoutes(app, { config, sandbox: options.sandbox })
+  registerTrashRoutes(app, { config, sandbox: options.sandbox, clock })
   return app
 }

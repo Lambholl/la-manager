@@ -7,8 +7,7 @@ export {
   entriesQuerySchema,
   entriesResponseSchema,
   entrySchema,
-  getEntriesPath,
-  getSearchPath,
+  getRootRoutePath,
   rootParamsSchema,
   rootsResponseSchema,
   searchQuerySchema,
@@ -18,17 +17,21 @@ export {
 export type { EntriesResponse, Entry, RootsResponse, SearchResponse } from './api/files.ts'
 export {
   COPY_PATH,
+  DELETE_ROUTE,
   MOVE_PATH,
   RENAME_ROUTE,
+  conflictPolicySchema,
   createEntryRequestSchema,
+  deleteRequestSchema,
   entryResponseSchema,
-  getRenamePath,
   moveCopyRequestSchema,
   moveCopyResponseSchema,
   renameRequestSchema,
 } from './api/file-operations.ts'
 export type {
+  ConflictPolicy,
   CreateEntryRequest,
+  DeleteRequest,
   EntryResponse,
   MoveCopyRequest,
   MoveCopyResponse,
@@ -45,12 +48,22 @@ export {
 export type { LoginRequest, SessionResponse } from './api/session.ts'
 export {
   TEXT_ROUTE,
-  getTextPath,
   saveTextRequestSchema,
   saveTextResponseSchema,
   textQuerySchema,
   textResponseSchema,
 } from './api/text.ts'
 export type { SaveTextRequest, SaveTextResponse, TextResponse } from './api/text.ts'
+export {
+  TRASH_EMPTY_ROUTE,
+  TRASH_PURGE_ROUTE,
+  TRASH_RESTORE_ROUTE,
+  TRASH_ROUTE,
+  purgeRequestSchema,
+  restoreRequestSchema,
+  trashItemSchema,
+  trashResponseSchema,
+} from './api/trash.ts'
+export type { PurgeRequest, RestoreRequest, TrashItem, TrashResponse } from './api/trash.ts'
 export { canAccessRoot, getRootScope, isOperationAllowed } from './auth/permissions.ts'
 export type { Identity, Operation, PermissionSettings, RootScope } from './auth/permissions.ts'

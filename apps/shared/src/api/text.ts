@@ -3,11 +3,6 @@ import { z } from 'zod'
 /** 读取（GET）和保存（PUT）文本文件的路由模式，`:root` 为根目录名。 */
 export const TEXT_ROUTE = '/api/roots/:root/text'
 
-/** 读取和保存文本文件的地址。 */
-export function getTextPath(rootName: string): string {
-  return TEXT_ROUTE.replace(':root', encodeURIComponent(rootName))
-}
-
 /** 读取文本文件查询参数的 schema。 */
 export const textQuerySchema = z.object({
   /** 文件相对根目录的路径。 */

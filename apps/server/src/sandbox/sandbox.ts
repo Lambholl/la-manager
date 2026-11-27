@@ -9,6 +9,7 @@ import {
   readlink,
   realpath,
   rename,
+  rm,
   stat,
   symlink,
 } from 'node:fs/promises'
@@ -18,6 +19,15 @@ import type { Config } from '../config/schema.ts'
 import { SandboxError } from './errors.ts'
 import { ExclusionMatcher } from './exclusion.ts'
 import { assertEntryName, splitRelativePath } from './relative-path.ts'
+import {
+  createTrashSlot,
+  getTrashSlot,
+  listTrashIds,
+  readTrashInfo,
+  removeTrash,
+  removeTrashSlot,
+} from './trash.ts'
+import type { TrashSlot } from './trash.ts'
 
 declare const resolvedBrand: unique symbol
 declare const createTargetBrand: unique symbol
@@ -73,6 +83,16 @@ export interface DirectoryEntry {
   readonly modifiedAtMs: number
 }
 
+/** 回收站里的一项。 */
+export interface TrashItem {
+  readonly id: string
+  /** 删除前相对根目录的路径段。 */
+  readonly segments: readonly string[]
+  readonly deletedAtMs: number
+  /** 被删除的条目；name 为删除前的名称。 */
+  readonly entry: DirectoryEntry
+}
+
 /** walk 返回的一个条目。 */
 export interface WalkEntry extends DirectoryEntry {
   /** 条目相对根目录的路径段。 */
@@ -95,6 +115,12 @@ function getErrorCode(error: unknown): string | undefined {
 function isMissing(error: unknown): boolean {
   const code = getErrorCode(error)
   return code === 'ENOENT' || code === 'ENOTDIR'
+}
+
+function toCrossDeviceError(error: unknown, path: string): unknown {
+  return getErrorCode(error) === 'EXDEV'
+    ? new SandboxError('CROSS_DEVICE', `Cross-device rename: ${path}`, { cause: error })
+    : error
 }
 
 /** 被移动或复制的文件夹（不是指向文件夹的符号链接）是否包含目标位置。 */
@@ -307,13 +333,139 @@ export class Sandbox {
     try {
       await rename(source.path, target.realPath)
     } catch (error) {
-      if (getErrorCode(error) === 'EXDEV') {
-        throw new SandboxError('CROSS_DEVICE', `Cross-device move: ${target.realPath}`, {
-          cause: error,
-        })
-      }
-      throw error
+      throw toCrossDeviceError(error, target.realPath)
     }
+  }
+
+  /**
+   * 确认移动或复制 source 时可以覆盖 existing，在删除 existing 之前调用。
+   *
+   * @throws SandboxError SOURCE_INSIDE_TARGET：existing 是 source 本身或包含 source；
+   * TARGET_INSIDE_SOURCE：existing 在被移动或复制的文件夹里面。
+   */
+  assertCanReplace(existing: ResolvedEntry, source: ResolvedEntry): void {
+    if (
+      source.entry.kind === 'directory' &&
+      !source.entry.isSymlink &&
+      isWithin(source.realPath, dirname(existing.path))
+    ) {
+      throw new SandboxError('TARGET_INSIDE_SOURCE', `Into itself: ${existing.path}`)
+    }
+    if (isWithin(existing.path, source.path)) {
+      throw new SandboxError('SOURCE_INSIDE_TARGET', `Replacing the source: ${existing.path}`)
+    }
+  }
+
+  /**
+   * 彻底删除条目。文件夹连同内容一起删除；符号链接只删链接本身。
+   *
+   * @throws SandboxError CONTAINS_EXCLUDED：文件夹里有 list 不会返回的条目。
+   */
+  async remove(entry: ResolvedEntry): Promise<void> {
+    await this.#assertNoHiddenContent(entry)
+    await rm(entry.path, { recursive: true })
+  }
+
+  /**
+   * 把条目移入所在根目录的回收站，记下原路径和 deletedAtMs。符号链接移入链接本身。
+   *
+   * @throws SandboxError CONTAINS_EXCLUDED：同 remove；CROSS_DEVICE：条目和回收站不在同一个文件系统。
+   */
+  async moveToTrash(entry: ResolvedEntry, deletedAtMs: number): Promise<void> {
+    await this.#assertNoHiddenContent(entry)
+    const root = this.#getRoot(entry.rootName)
+    const slot = await createTrashSlot(root.realPath, {
+      path: entry.segments.join('/'),
+      deletedAtMs,
+    })
+    try {
+      await rename(entry.path, slot.item)
+    } catch (error) {
+      await removeTrashSlot(slot)
+      throw toCrossDeviceError(error, entry.path)
+    }
+  }
+
+  /** 列出根目录回收站里的各项；记录缺失或损坏的项不列出。结果不排序。 */
+  async listTrash(rootName: string): Promise<TrashItem[]> {
+    const root = this.#getRoot(rootName)
+    const items: TrashItem[] = []
+    for (const id of await listTrashIds(root.realPath)) {
+      const item = await this.#readTrashItem(root, id)
+      if (item !== null) {
+        items.push(item)
+      }
+    }
+    return items
+  }
+
+  /**
+   * 读出回收站里的一项。
+   *
+   * @throws SandboxError NOT_FOUND：没有这一项，或它的记录缺失、损坏。
+   */
+  async getTrashItem(rootName: string, id: string): Promise<TrashItem> {
+    const item = await this.#readTrashItem(this.#getRoot(rootName), id)
+    if (item === null) {
+      throw new SandboxError('NOT_FOUND', `Not in trash: ${rootName}/${id}`)
+    }
+    return item
+  }
+
+  /**
+   * 把回收站里的一项还原到 target。
+   *
+   * @throws SandboxError NOT_FOUND：同 getTrashItem；ALREADY_EXISTS：target 上已有条目；
+   * CROSS_DEVICE：target 和回收站不在同一个文件系统。
+   */
+  async restoreFromTrash(rootName: string, id: string, target: CreateTarget): Promise<void> {
+    const slot = this.#getTrashSlot(rootName, id)
+    if ((await readTrashInfo(slot)) === null) {
+      throw new SandboxError('NOT_FOUND', `Not in trash: ${rootName}/${id}`)
+    }
+    // rename 会直接替换已有的文件，所以先检查。
+    if (await this.exists(target)) {
+      throw new SandboxError('ALREADY_EXISTS', `Already exists: ${target.realPath}`)
+    }
+    try {
+      await rename(slot.item, target.realPath)
+    } catch (error) {
+      throw toCrossDeviceError(error, target.realPath)
+    }
+    await removeTrashSlot(slot)
+  }
+
+  /**
+   * 彻底删除回收站里的一项。
+   *
+   * @throws SandboxError NOT_FOUND：同 getTrashItem；CONTAINS_EXCLUDED：按原路径判断，其中有被排除的内容。
+   */
+  async purgeTrashItem(rootName: string, id: string): Promise<void> {
+    const root = this.#getRoot(rootName)
+    const item = await this.getTrashItem(rootName, id)
+    const slot = this.#getTrashSlot(rootName, id)
+    if (await this.#trashItemContainsHidden(root, item, slot)) {
+      throw new SandboxError('CONTAINS_EXCLUDED', `Contains excluded content: ${slot.item}`)
+    }
+    await removeTrashSlot(slot)
+  }
+
+  /**
+   * 清空根目录的回收站，包括记录缺失或损坏的项。
+   *
+   * @throws SandboxError CONTAINS_EXCLUDED：有一项按原路径判断含被排除的内容，此时什么都不删。
+   */
+  async emptyTrash(rootName: string): Promise<void> {
+    const root = this.#getRoot(rootName)
+    for (const item of await this.listTrash(rootName)) {
+      if (await this.#trashItemContainsHidden(root, item, this.#getTrashSlot(rootName, item.id))) {
+        throw new SandboxError(
+          'CONTAINS_EXCLUDED',
+          `Trash item contains excluded content: ${item.id}`,
+        )
+      }
+    }
+    await removeTrash(root.realPath)
   }
 
   /**
@@ -500,6 +652,149 @@ export class Sandbox {
       throw error
     }
     return false
+  }
+
+  async #assertNoHiddenContent(entry: ResolvedEntry): Promise<void> {
+    if (
+      entry.entry.kind === 'directory' &&
+      !entry.entry.isSymlink &&
+      (await this.#containsHidden(entry.path, entry.segments, this.#getRoot(entry.rootName), true))
+    ) {
+      throw new SandboxError('CONTAINS_EXCLUDED', `Contains excluded content: ${entry.path}`)
+    }
+  }
+
+  async #trashItemContainsHidden(
+    root: SandboxRoot,
+    item: TrashItem,
+    slot: TrashSlot,
+  ): Promise<boolean> {
+    // 回收站里内容的真实路径都在回收站文件夹里，只能按原路径判断。
+    return (
+      item.entry.kind === 'directory' &&
+      !item.entry.isSymlink &&
+      (await this.#containsHidden(slot.item, item.segments, root, false))
+    )
+  }
+
+  /**
+   * 文件夹里（含各级子文件夹，不进入符号链接）有没有 list 不会返回的条目。
+   *
+   * @param segments 文件夹相对 root 的路径段，按 root 的规则检查排除。
+   * @param isRealPathChecked 是否同时按真实路径检查条目和符号链接的目标。
+   */
+  async #containsHidden(
+    directoryPath: string,
+    segments: readonly string[],
+    root: SandboxRoot,
+    isRealPathChecked: boolean,
+  ): Promise<boolean> {
+    for (const dirent of await readdir(directoryPath, { withFileTypes: true })) {
+      const path = join(directoryPath, dirent.name)
+      const childSegments = [...segments, dirent.name]
+      if (dirent.isSymbolicLink()) {
+        let target: { readonly realPath: string; readonly isDirectory: boolean } | null = null
+        try {
+          const realPath = await realpath(path)
+          target = { realPath, isDirectory: (await stat(realPath)).isDirectory() }
+        } catch (error) {
+          if (!isMissing(error)) {
+            throw error
+          }
+        }
+        if (
+          target === null
+            ? root.matcher.isExcluded(childSegments, false)
+            : root.matcher.isExcluded(childSegments, target.isDirectory) ||
+              (isRealPathChecked && this.#isRealPathHidden(target.realPath, target.isDirectory))
+        ) {
+          return true
+        }
+        continue
+      }
+      const isDirectory = dirent.isDirectory()
+      if (
+        root.matcher.isExcluded(childSegments, isDirectory) ||
+        (isRealPathChecked && this.#isRealPathHidden(path, isDirectory)) ||
+        (isDirectory && (await this.#containsHidden(path, childSegments, root, isRealPathChecked)))
+      ) {
+        return true
+      }
+    }
+    return false
+  }
+
+  #isRealPathHidden(realPath: string, isDirectory: boolean): boolean {
+    try {
+      this.#checkRealPath(realPath, isDirectory)
+      return false
+    } catch (error) {
+      if (error instanceof SandboxError) {
+        return true
+      }
+      throw error
+    }
+  }
+
+  #getTrashSlot(rootName: string, id: string): TrashSlot {
+    const slot = getTrashSlot(this.#getRoot(rootName).realPath, id)
+    if (slot === null) {
+      throw new SandboxError('NOT_FOUND', `Not in trash: ${rootName}/${id}`)
+    }
+    return slot
+  }
+
+  async #readTrashItem(root: SandboxRoot, id: string): Promise<TrashItem | null> {
+    const slot = getTrashSlot(root.realPath, id)
+    const info = slot === null ? null : await readTrashInfo(slot)
+    if (slot === null || info === null) {
+      return null
+    }
+    let segments: readonly string[]
+    try {
+      segments = splitRelativePath(info.path)
+    } catch (error) {
+      if (error instanceof SandboxError) {
+        return null
+      }
+      throw error
+    }
+    const name = segments.at(-1)
+    if (name === undefined) {
+      return null
+    }
+    let linkStats: Stats
+    try {
+      linkStats = await lstat(slot.item)
+    } catch (error) {
+      if (isMissing(error)) {
+        return null
+      }
+      throw error
+    }
+    let stats: Stats | null = linkStats
+    if (linkStats.isSymbolicLink()) {
+      // 相对路径的链接移进回收站后可能指向别处，这里只用来显示类型。
+      stats = await stat(slot.item).catch((error: unknown) => {
+        if (isMissing(error)) {
+          return null
+        }
+        throw error
+      })
+    }
+    const kind = stats?.isDirectory() ? 'directory' : stats?.isFile() ? 'file' : 'other'
+    return {
+      id,
+      segments,
+      deletedAtMs: info.deletedAtMs,
+      entry: {
+        name,
+        kind,
+        isSymlink: linkStats.isSymbolicLink(),
+        size: kind === 'other' || stats === null ? 0 : stats.size,
+        modifiedAtMs: (stats ?? linkStats).mtimeMs,
+      },
+    }
   }
 
   #toWriteError(error: unknown, target: CreateTarget): unknown {
