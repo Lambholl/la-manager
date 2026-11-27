@@ -27,4 +27,4 @@ tags: [路线图]
 
 | 优先级 | 事项 | 依赖 | 状态 |
 | --- | --- | --- | --- |
-| 1 | M-003 前端，开工前拆分[工作包](../development/work-packages.md) | 无 | planned |
+| 1 | M-003 前端，按[工作包](../development/work-packages.md) WP-010 到 WP-015 的顺序做 | 无 | planned |
