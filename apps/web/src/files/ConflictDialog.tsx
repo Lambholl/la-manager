@@ -1,0 +1,68 @@
+import { useState } from 'react'
+import type { ReactElement } from 'react'
+import { Button } from '../components/Button.tsx'
+import { Checkbox } from '../components/Checkbox.tsx'
+import { Dialog } from '../components/Dialog.tsx'
+import { useTranslate } from '../i18n/translate-context.ts'
+import styles from './ConflictDialog.module.css'
+
+/** 目标已有同名条目时的处理方式：覆盖、跳过，或者改名后保留两者。 */
+export type ConflictResolution = 'overwrite' | 'skip' | 'rename'
+
+/** ConflictDialog 的参数。 */
+export interface ConflictDialogProps {
+  open: boolean
+  /** 同名条目的名称。 */
+  name: string
+  /** 这一项之后还有多少个同名条目等待处理；大于 0 时显示“其余也这样处理”的复选框。 */
+  remainingCount: number
+  /**
+   * 选择处理方式时触发。isAppliedToRemaining 为 true 表示其余同名条目也按这个方式处理。
+   * 按 Esc 或点遮罩关闭时以 skip 触发。
+   */
+  onResolve: (resolution: ConflictResolution, isAppliedToRemaining: boolean) => void
+}
+
+/** 询问目标里已有的同名条目是覆盖、跳过还是保留两者。 */
+export function ConflictDialog({
+  open,
+  name,
+  remainingCount,
+  onResolve,
+}: ConflictDialogProps): ReactElement {
+  const t = useTranslate()
+  const [isAppliedToRemaining, setIsAppliedToRemaining] = useState(false)
+
+  return (
+    <Dialog
+      open={open}
+      onOpenChange={(isOpen) => {
+        if (!isOpen) {
+          onResolve('skip', isAppliedToRemaining)
+        }
+      }}
+      title={t('conflictTitle', name)}
+      description={t('conflictDescription')}
+      actions={
+        <>
+          <Button onClick={() => onResolve('skip', isAppliedToRemaining)}>
+            {t('conflictSkip')}
+          </Button>
+          <Button onClick={() => onResolve('rename', isAppliedToRemaining)}>
+            {t('conflictRename')}
+          </Button>
+          <Button variant="primary" onClick={() => onResolve('overwrite', isAppliedToRemaining)}>
+            {t('conflictOverwrite')}
+          </Button>
+        </>
+      }
+    >
+      {remainingCount > 0 ? (
+        <label className={styles.applyToRemaining}>
+          <Checkbox checked={isAppliedToRemaining} onCheckedChange={setIsAppliedToRemaining} />
+          {t('conflictApplyToRemaining', remainingCount)}
+        </label>
+      ) : null}
+    </Dialog>
+  )
+}

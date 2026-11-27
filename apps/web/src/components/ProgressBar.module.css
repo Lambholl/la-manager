@@ -1,0 +1,36 @@
+.track {
+  height: 0.5rem;
+  overflow: hidden;
+  border-radius: var(--radius-full);
+  background: var(--color-surface-sunken);
+  box-shadow: var(--shadow-sunken-sm);
+}
+
+.indicator {
+  height: 100%;
+  border-radius: var(--radius-full);
+  background: var(--color-accent);
+  transition: width 200ms ease;
+}
+
+/* 不知道总量时，一段指示条来回移动。 */
+.track[data-indeterminate] .indicator {
+  width: 30%;
+  animation: slide 1.2s ease-in-out infinite alternate;
+}
+
+@keyframes slide {
+  from {
+    transform: translateX(0);
+  }
+
+  to {
+    transform: translateX(233%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .track[data-indeterminate] .indicator {
+    animation: none;
+  }
+}

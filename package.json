@@ -11,6 +11,7 @@
   "scripts": {
     "dev": "node scripts/dev.mjs",
     "dev:passwd": "node scripts/dev.mjs passwd",
+    "dev:seed": "node scripts/seed-dev-files.mjs",
     "build": "pnpm -r build",
     "check": "pnpm typecheck && pnpm lint && pnpm build && node scripts/check-dependency-specs.mjs && node scripts/check-text.mjs && prettier . --check --cache",
     "format": "eslint . --cache --fix && prettier . --write --cache",

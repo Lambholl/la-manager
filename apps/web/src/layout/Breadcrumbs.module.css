@@ -1,0 +1,53 @@
+.breadcrumbs {
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+/* 路径滚到右端、左边有被遮住的上层时，左边缘淡出。 */
+.breadcrumbs[data-overflowing] {
+  mask-image: linear-gradient(to right, transparent, black 2rem);
+}
+
+.list {
+  display: flex;
+  align-items: center;
+  gap: 0.125rem;
+  margin: 0;
+  padding: 0.25rem;
+  list-style: none;
+  white-space: nowrap;
+}
+
+.item {
+  display: flex;
+  align-items: center;
+  gap: 0.125rem;
+  color: var(--color-text-muted);
+}
+
+.link {
+  min-height: 2rem;
+  max-width: 14rem;
+  padding: 0 0.5rem;
+  overflow: hidden;
+  border: none;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--color-text-muted);
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+
+.link:hover {
+  color: var(--color-accent-text);
+}
+
+.current {
+  max-width: 18rem;
+  padding: 0 0.5rem;
+  overflow: hidden;
+  color: var(--color-text);
+  font-weight: 600;
+  text-overflow: ellipsis;
+}

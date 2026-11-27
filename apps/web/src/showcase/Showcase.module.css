@@ -1,0 +1,115 @@
+.page {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+/* 展示页自己的控制条，不属于应用界面。 */
+.devBar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+  padding: 0.625rem 1rem;
+  box-shadow: var(--shadow-raised-sm);
+}
+
+.devTitle {
+  color: var(--color-text-muted);
+  font-family: var(--font-mono);
+  font-variant-ligatures: common-ligatures contextual;
+  font-size: 0.8125rem;
+}
+
+.body {
+  flex: 1;
+  min-height: 0;
+}
+
+.scroll {
+  height: 100%;
+  overflow-y: auto;
+}
+
+.gallery {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(26rem, 100%), 1fr));
+  gap: 1.5rem;
+  max-width: 90rem;
+  margin: 0 auto;
+  padding: 1.5rem;
+}
+
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  padding: 1.25rem;
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-raised);
+}
+
+.wide {
+  grid-column: 1 / -1;
+}
+
+.sectionTitle {
+  color: var(--color-text-muted);
+  font-family: var(--font-mono);
+  font-variant-ligatures: common-ligatures contextual;
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1rem;
+}
+
+.contextArea {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 6rem;
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-sunken);
+  color: var(--color-text-muted);
+}
+
+.search {
+  flex: 1 1 12rem;
+  max-width: 20rem;
+}
+
+.toolbar {
+  display: flex;
+  flex: 1 1 auto;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.75rem;
+}
+
+.breadcrumbs {
+  flex: 1 1 16rem;
+  min-width: 0;
+}
+
+@media (max-width: 48rem) {
+  .toolbar {
+    flex-basis: 100%;
+    gap: 0.5rem;
+  }
+
+  .search {
+    flex: 1 1 6rem;
+    max-width: none;
+  }
+}
+
+.statusGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+}

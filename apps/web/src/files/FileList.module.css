@@ -1,0 +1,151 @@
+.table {
+  display: flex;
+  flex-direction: column;
+  padding: 0.5rem;
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-sunken);
+}
+
+.row {
+  display: grid;
+  grid-template-columns: 2.5rem minmax(0, 1fr) 6.5rem 9rem;
+  align-items: center;
+  min-height: 2.75rem;
+  padding: 0 0.5rem;
+  border-radius: var(--radius-sm);
+}
+
+/* 列标题在内容区滚动时停在顶部。 */
+.headerGroup {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+}
+
+.header {
+  min-height: 2.5rem;
+  color: var(--color-text-muted);
+  font-size: 0.8125rem;
+}
+
+.checkCell {
+  display: flex;
+  align-items: center;
+}
+
+.body .row:hover {
+  background: var(--color-surface-hover);
+}
+
+.body .row[aria-selected='true'] {
+  background: var(--color-selected);
+}
+
+.cell {
+  min-width: 0;
+}
+
+.numeric {
+  color: var(--color-text-muted);
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.sortButton {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  min-height: 2rem;
+  padding: 0 0.25rem;
+  border: none;
+  border-radius: var(--radius-xs);
+  background: transparent;
+  color: inherit;
+  font-size: inherit;
+  cursor: pointer;
+}
+
+.sortButton:hover,
+.sortButton[data-active] {
+  color: var(--color-accent-text);
+}
+
+.numeric .sortButton {
+  flex-direction: row-reverse;
+}
+
+.name {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  width: 100%;
+  min-height: 2.5rem;
+  padding: 0 0.25rem;
+  border: none;
+  border-radius: var(--radius-xs);
+  background: transparent;
+  color: var(--color-text);
+  text-align: left;
+  cursor: pointer;
+}
+
+.name svg {
+  flex: none;
+  color: var(--color-text-muted);
+}
+
+.name:hover .label {
+  color: var(--color-accent-text);
+}
+
+.directory svg {
+  color: var(--color-accent-text);
+}
+
+.text {
+  display: flex;
+  min-width: 0;
+}
+
+.label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.details {
+  display: none;
+}
+
+.symlink {
+  flex: none;
+  color: var(--color-text-muted);
+}
+
+/* 窄屏只留复选框和名称列，修改时间和大小显示在名称下面一行；时间的宽度固定，放在前面各行对齐。 */
+@media (max-width: 40rem) {
+  .row {
+    grid-template-columns: 2.5rem minmax(0, 1fr);
+    min-height: 3.5rem;
+  }
+
+  .row > .numeric {
+    display: none;
+  }
+
+  .text {
+    flex-direction: column;
+  }
+
+  .details {
+    display: block;
+    color: var(--color-text-muted);
+    font-size: 0.8125rem;
+    font-variant-numeric: tabular-nums;
+  }
+}

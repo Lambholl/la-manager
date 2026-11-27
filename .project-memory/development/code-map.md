@@ -27,10 +27,19 @@ tags: [代码地图]
 | `apps/server/src/sandbox/` | 路径沙箱：根目录名加相对路径解析成真实路径，检查越界和排除规则，列目录、遍历子孙条目，读写文件，新建、移动、复制、删除条目，回收站（存储格式在 `trash.ts`），上传的临时文件（`uploads.ts`） | 根目录内的文件系统访问都经过 `Sandbox`；本目录是 `apps/server/src` 里唯一可以导入 `node:fs` 的业务目录 |
 | `apps/server/test/` | 后端长期测试 | 只用系统临时目录里的合成数据 |
 | `apps/server/scripts/build.mjs` | 用 esbuild 把后端打成 `apps/server/out/la-manager.mjs` | 无 |
-| `apps/web/src/main.tsx` | 前端入口：选择界面语言并挂载 `App` | 无 |
-| `apps/web/src/i18n/` | 语言包和翻译函数 | `messages/zh.ts` 是基准，`ja.ts`、`en.ts` 以 `Messages` 类型声明 |
+| `apps/web/src/main.tsx` | 前端入口：应用保存的主题，选择界面语言，提供 `translateContext` 和 Toast 上下文并挂载 `App` | 无 |
+| `apps/web/src/i18n/` | 语言包、翻译函数（`translate.ts`）和取翻译函数的 `useTranslate`（`translate-context.ts`） | `messages/zh.ts` 是基准，`ja.ts`、`en.ts` 以 `Messages` 类型声明；带参数的文案写成函数 |
+| `apps/web/src/styles/` | 主题变量（`theme.css`）和全局基础样式（`base.css`） | 颜色、阴影、圆角只在 `theme.css` 定义，每个颜色用 `light-dark()` 同时给出亮色和暗色的值 |
+| `apps/web/src/theme/` | 主题选择（跟随系统、亮色、暗色）的读取、保存和应用 | 无 |
+| `apps/web/src/components/` | 基础组件：按钮、输入框、复选框、分段选择、菜单、对话框、进度条、提示；交互由 Base UI 提供 | 只依赖主题变量和文案键，不含业务逻辑 |
+| `apps/web/src/layout/` | 整体布局（`AppShell`，含浮在内容区底部的 `overlay`）、侧栏、面包屑 | 窄屏（48rem 以下）侧栏收进抽屉 |
+| `apps/web/src/files/` | 文件列表和网格视图、文件图标、文件夹状态、选中条（`SelectionBar`）、同名冲突对话框 | 只接收数据和回调，不发请求 |
+| `apps/web/src/transfers/` | 上传队列面板 | 只接收数据和回调，不发请求 |
+| `apps/web/src/format.ts` | 文件大小和时间的显示格式 | 不随界面语言变化 |
+| `apps/web/showcase.html`、`apps/web/src/showcase/` | 组件展示页：开发服务器的 `/showcase.html`，用固定数据显示应用布局和各组件的各种状态 | 不进构建产物：`vite build` 只打包 `index.html` |
 | `apps/web/vite.config.ts` | Vite 配置；开发时把 `/api` 转给本地后端 | 无 |
 | `config.example.toml` | 配置文件示例，列出全部配置键和默认值 | 与 `apps/server/src/config/schema.ts` 一致 |
 | `scripts/dev.mjs` | `pnpm dev`：首次运行生成 `dev.local/`，同时启动后端和前端开发服务器；`pnpm dev:passwd` 为开发配置设置密码 | 无 |
+| `scripts/seed-dev-files.mjs` | `pnpm dev:seed`：在 `dev.local/files/demo/` 生成演示文件 | 每次运行先删掉整个 `demo/`，只写这个文件夹 |
 | `scripts/check-text.mjs`、`scripts/check-dependency-specs.mjs` | `pnpm check` 里的文本编码检查和依赖版本写法检查 | 新增工作区包时把路径加进 `check-dependency-specs.mjs` 的 `PACKAGES` |
 | `eslint.config.mjs` | ESLint 规则，含模块边界和 `node:fs` 的导入限制 | 新增可以导入 `node:fs` 的目录时，在文件末尾的模块边界部分登记并写明原因 |

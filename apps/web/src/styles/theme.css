@@ -1,0 +1,74 @@
+/*
+ * 主题变量。每个颜色用 light-dark() 同时给出亮色和暗色的值，由 color-scheme 决定取哪一个：
+ * 默认跟随系统；<html data-theme="light|dark"> 固定成其中一种。组件样式只引用这里的变量。
+ * 文字用的颜色（--color-text、--color-text-muted、--color-accent-text、--color-danger）与 --color-surface、
+ * --color-surface-sunken 的对比度都不低于 4.5:1（WCAG AA），--color-on-accent 与 --color-accent 也是。
+ */
+:root {
+  color-scheme: light dark;
+
+  --color-surface: light-dark(#ece6de, #2e2a26);
+  /* 输入框等凹陷控件的底色。 */
+  --color-surface-sunken: light-dark(#e4ddd3, #28241f);
+  --color-surface-hover: light-dark(#f3eee8, #36312c);
+  --color-shadow-light: light-dark(#ffffff, #3b3631);
+  --color-shadow-dark: light-dark(#cbbfb0, #1d1a17);
+  --color-text: light-dark(#3a332c, #ece4da);
+  --color-text-muted: light-dark(#675d53, #b3a89b);
+  /* 禁用控件的文字；WCAG 不要求禁用控件的对比度。 */
+  --color-text-disabled: light-dark(#a39a90, #6f665c);
+  /* 强调色作填充色，上面的文字用 --color-on-accent。 */
+  --color-accent: light-dark(#c2410c, #f0893a);
+  --color-accent-hover: light-dark(#ad3a0b, #f39a54);
+  --color-on-accent: light-dark(#ffffff, #2a1a0c);
+  /* 强调色作文字色。 */
+  --color-accent-text: light-dark(#a8390a, #f5a364);
+  --color-danger: light-dark(#b42318, #ff8a80);
+  /* 复选框等小控件的描边，与底色的对比度不低于 3:1（WCAG 1.4.11）。 */
+  --color-control-border: light-dark(#857a6e, #8f8477);
+  --color-selected: light-dark(rgb(194 65 12 / 12%), rgb(240 137 58 / 16%));
+  --color-backdrop: light-dark(rgb(58 51 44 / 35%), rgb(0 0 0 / 55%));
+  --color-focus-ring: var(--color-accent);
+
+  /* 凸起：按钮、卡片。 */
+  --shadow-raised: 6px 6px 14px var(--color-shadow-dark), -6px -6px 14px var(--color-shadow-light);
+  --shadow-raised-sm: 3px 3px 7px var(--color-shadow-dark), -3px -3px 7px var(--color-shadow-light);
+  /* 凹陷：输入框、进度条轨道、列表区域。 */
+  --shadow-sunken:
+    inset 3px 3px 6px var(--color-shadow-dark), inset -3px -3px 6px var(--color-shadow-light);
+  --shadow-sunken-sm:
+    inset 1px 1px 2px var(--color-shadow-dark), inset -1px -1px 2px var(--color-shadow-light);
+  /* 按下：按住的按钮、选中的切换项。 */
+  --shadow-pressed:
+    inset 2px 2px 5px var(--color-shadow-dark), inset -2px -2px 5px var(--color-shadow-light);
+  --shadow-accent-pressed: inset 2px 2px 5px rgb(0 0 0 / 28%);
+  /* 浮层：菜单、对话框、提示。 */
+  --shadow-popup: 10px 10px 24px var(--color-shadow-dark), -6px -6px 16px var(--color-shadow-light);
+
+  --radius-xs: 6px;
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 20px;
+  --radius-full: 999px;
+
+  --font-sans:
+    system-ui, -apple-system, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei',
+    'Noto Sans CJK SC', sans-serif;
+  /* 用 --font-mono 的地方同时写 font-variant-ligatures: common-ligatures contextual，开启编程字体的连字。 */
+  --font-mono: 'SFMono-Regular', 'Cascadia Code', 'Noto Sans Mono', ui-monospace, monospace;
+}
+
+:root[data-theme='light'] {
+  color-scheme: light;
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+}
+
+/* 日语界面优先用日文字形的字体，同一个汉字在中文字体里字形不同。 */
+:root:lang(ja) {
+  --font-sans:
+    system-ui, -apple-system, 'Segoe UI', 'Hiragino Sans', 'Yu Gothic UI', Meiryo,
+    'Noto Sans CJK JP', sans-serif;
+}

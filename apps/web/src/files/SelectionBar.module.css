@@ -1,0 +1,28 @@
+.bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+  max-width: 100%;
+  padding: 0.5rem 0.75rem 0.5rem 0.5rem;
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-popup);
+  transition:
+    opacity 150ms ease,
+    translate 150ms ease;
+}
+
+@starting-style {
+  .bar {
+    opacity: 0;
+    translate: 0 0.75rem;
+  }
+}
+
+.count {
+  flex: 1 1 auto;
+  margin-right: 0.25rem;
+  font-weight: 500;
+  white-space: nowrap;
+}

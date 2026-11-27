@@ -1,0 +1,66 @@
+import { Dialog } from '@base-ui/react/dialog'
+import { Menu } from 'lucide-react'
+import type { ReactElement, ReactNode } from 'react'
+import { IconButton } from '../components/IconButton.tsx'
+import { useTranslate } from '../i18n/translate-context.ts'
+import styles from './AppShell.module.css'
+
+/** AppShell 的参数。 */
+export interface AppShellProps {
+  /** 侧栏内容；宽屏常驻左侧，窄屏放在抽屉里。 */
+  sidebar: ReactNode
+  /** 顶栏内容，如面包屑、搜索框和操作按钮；放不下时换行。 */
+  header: ReactNode
+  children: ReactNode
+  /** 浮在内容区底部居中的内容，如选中条；出现和消失时不移动内容区里的其他内容。 */
+  overlay?: ReactNode
+  /** 窄屏抽屉是否打开。 */
+  isNavigationOpen: boolean
+  /** 点菜单按钮时以 true 触发；按 Esc 或点遮罩时以 false 触发。选中侧栏项后由调用方关闭。 */
+  onNavigationOpenChange: (isOpen: boolean) => void
+}
+
+/** 显示应用的整体布局：侧栏、顶栏和内容区。 */
+export function AppShell({
+  sidebar,
+  header,
+  children,
+  overlay,
+  isNavigationOpen,
+  onNavigationOpenChange,
+}: AppShellProps): ReactElement {
+  const t = useTranslate()
+  return (
+    <div className={styles.shell}>
+      <aside className={styles.sidebar}>{sidebar}</aside>
+      <div className={styles.main}>
+        <header className={styles.header}>
+          <IconButton
+            className={styles.menuButton}
+            icon={<Menu size={20} />}
+            label={t('openNavigation')}
+            onClick={() => onNavigationOpenChange(true)}
+          />
+          {header}
+        </header>
+        <main
+          className={styles.content}
+          data-has-overlay={overlay === undefined || overlay === null ? undefined : ''}
+        >
+          {children}
+        </main>
+        {overlay === undefined || overlay === null ? null : (
+          <div className={styles.overlay}>{overlay}</div>
+        )}
+      </div>
+      <Dialog.Root open={isNavigationOpen} onOpenChange={onNavigationOpenChange}>
+        <Dialog.Portal>
+          <Dialog.Backdrop className={styles.backdrop} />
+          <Dialog.Popup className={styles.drawer} aria-label={t('navigation')}>
+            {sidebar}
+          </Dialog.Popup>
+        </Dialog.Portal>
+      </Dialog.Root>
+    </div>
+  )
+}

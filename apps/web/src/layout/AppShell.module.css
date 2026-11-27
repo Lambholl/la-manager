@@ -1,0 +1,123 @@
+.shell {
+  display: grid;
+  grid-template-columns: 16rem minmax(0, 1fr);
+  height: 100%;
+}
+
+.sidebar {
+  min-height: 0;
+}
+
+.main {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+.header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1rem;
+  padding: 1rem 1.5rem 0.75rem;
+}
+
+.menuButton {
+  display: none;
+}
+
+.content {
+  flex: 1;
+  min-height: 0;
+  /* 顶部不留内边距：粘在顶部的列标题和滚动容器的上沿对齐，滚动的行不会从上方露出。 */
+  padding: 0 1.5rem 1.5rem;
+  overflow-y: auto;
+}
+
+/* 浮层盖住内容区底部，底部多留出浮层的高度，滚到底时最后几行能露出来。 */
+.content[data-has-overlay] {
+  padding-bottom: 6rem;
+}
+
+/* 放在滚动容器外面，不随内容滚动，也不占内容区的布局空间。 */
+.overlay {
+  position: absolute;
+  right: 1.5rem;
+  bottom: 1.5rem;
+  left: 1.5rem;
+  z-index: 2;
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.overlay > * {
+  pointer-events: auto;
+}
+
+.backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  background: var(--color-backdrop);
+  transition: opacity 200ms ease;
+}
+
+.backdrop[data-starting-style],
+.backdrop[data-ending-style] {
+  opacity: 0;
+}
+
+.drawer {
+  position: fixed;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 31;
+  width: min(18rem, 85vw);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-popup);
+  outline: none;
+  transition: transform 200ms ease;
+}
+
+.drawer[data-starting-style],
+.drawer[data-ending-style] {
+  transform: translateX(-100%);
+}
+
+/* 窄屏收起侧栏，从顶栏的菜单按钮以抽屉打开。 */
+@media (max-width: 48rem) {
+  .shell {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .sidebar {
+    display: none;
+  }
+
+  .menuButton {
+    display: inline-flex;
+  }
+
+  .header {
+    gap: 0.5rem 0.75rem;
+    padding: 0.75rem 1rem 0.5rem;
+  }
+
+  .content {
+    padding: 0 1rem 1rem;
+  }
+
+  .content[data-has-overlay] {
+    padding-bottom: 7rem;
+  }
+
+  .overlay {
+    right: 1rem;
+    bottom: 1rem;
+    left: 1rem;
+  }
+}

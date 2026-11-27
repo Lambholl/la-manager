@@ -43,7 +43,15 @@ const BOOLEAN_PREFIXES = [
   'match',
 ]
 // 和 DOM 属性同名的组件布尔 props 沿用 DOM 的名字，如 <Button disabled />。
-const DOM_BOOLEAN_NAMES = ['checked', 'disabled', 'hidden', 'open', 'readOnly', 'required']
+const DOM_BOOLEAN_NAMES = [
+  'checked',
+  'disabled',
+  'hidden',
+  'indeterminate',
+  'open',
+  'readOnly',
+  'required',
+]
 
 /**
  * 生成 @typescript-eslint/naming-convention 的选项。

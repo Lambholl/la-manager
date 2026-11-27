@@ -1,0 +1,84 @@
+.button {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 2.5rem;
+  padding: 0 1rem;
+  border: none;
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  color: var(--color-text);
+  box-shadow: var(--shadow-raised-sm);
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+  user-select: none;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    box-shadow 120ms ease,
+    color 120ms ease,
+    background-color 120ms ease;
+}
+
+.button:hover:not(:disabled) {
+  color: var(--color-accent-text);
+}
+
+.button:active:not(:disabled),
+.button[data-pressed],
+.button[data-popup-open] {
+  box-shadow: var(--shadow-pressed);
+}
+
+.button:disabled {
+  color: var(--color-text-disabled);
+  box-shadow: none;
+  cursor: not-allowed;
+}
+
+.small {
+  min-height: 2rem;
+  padding: 0 0.75rem;
+  border-radius: var(--radius-sm);
+  font-size: 0.875rem;
+}
+
+.primary {
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+}
+
+.primary:hover:not(:disabled) {
+  background: var(--color-accent-hover);
+  color: var(--color-on-accent);
+}
+
+.primary:active:not(:disabled) {
+  box-shadow: var(--shadow-accent-pressed);
+}
+
+.danger {
+  color: var(--color-danger);
+}
+
+.danger:hover:not(:disabled) {
+  color: var(--color-danger);
+}
+
+/* 只有图标的按钮：正圆，没有文字内边距。 */
+.icon {
+  width: 2.5rem;
+  padding: 0;
+  border-radius: var(--radius-full);
+}
+
+.icon.small {
+  width: 2rem;
+}
+
+.button svg {
+  flex: none;
+}

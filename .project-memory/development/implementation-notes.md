@@ -44,3 +44,8 @@ tags: [实现]
 | 打包下载的条目 | 选中的条目在发送前逐个解析，出错时整个请求返回错误；之后遍历中每个文件重新经路径沙箱解析再打开，打开失败（已删除、被换成别的类型或命中排除规则、没有权限）时跳过；开始发送后的其他错误只能中断连接 | 响应头发出后不能再改状态码 | `apps/server/src/files/archive.ts`、`apps/server/src/routes/archive.ts` |
 | 打包大量小文件慢 | 每个文件要遍历、解析、打开、读取、关闭，约 8 次文件系统调用；在开发虚拟机上约 2 ms 一个文件，7 万个小文件用了约 140 秒 | 时间花在逐个文件的系统调用上，和 zip 写入无关；需要提速时可以预先打开后面的文件 | `apps/server/src/files/archive.ts` |
 | 签名密钥绑定密码哈希 | 实际签名用 HMAC(密钥文件, 密码哈希) 算出的密钥 | `passwd` 只改配置文件、不碰数据目录，改密码后重启服务，旧链接即失效 | `apps/server/src/auth/download-links.ts` |
+| 主题切换 | 主题变量用 `light-dark()` 写出两种值，`:root` 的 `color-scheme` 为 `light dark` 时跟随系统；`<html data-theme>` 把 `color-scheme` 固定成一种 | 暗色只替换变量值，不用为暗色再写一套选择器 | `apps/web/src/styles/theme.css`、`apps/web/src/theme/theme-preference.ts` |
+| 文案参数 | 带参数的文案在 `zh.ts` 里写成带返回类型的函数，`Translate` 按键推出参数；其他语言的同名函数参数必须相同 | 缺参数、多参数在类型检查时报错 | `apps/web/src/i18n/translate.ts` |
+| Base UI 组件当作 `render` 元素 | `Button`、`IconButton` 把其余属性和 `ref` 传给 `<button>`，可以放进 Base UI 的 `render`（如 `Menu.Trigger render={<IconButton />}`）；`IconButton` 自己再套一层 `Tooltip.Trigger` | Base UI 通过 `render` 把交互属性合并到元素上 | `apps/web/src/components/` |
+| 列表的粘性列标题 | 粘性定位放在列标题的 `rowgroup` 上；`AppShell` 内容区顶部没有内边距 | 粘性元素只在父元素范围内停住，滚动容器顶部的内边距会让滚动的行从列标题上方露出 | `apps/web/src/files/FileList.module.css`、`apps/web/src/layout/AppShell.module.css` |
+| 选中条浮在内容区上 | 选中条经 `AppShell` 的 `overlay` 绝对定位在滚动容器外，内容区同时加大底部内边距 | 放进内容区的文档流会在勾选时把列表整体下推；底部内边距让滚到底时最后几行不被盖住，加在末尾不移动可见内容 | `apps/web/src/layout/AppShell.tsx`、`apps/web/src/layout/AppShell.module.css`、`apps/web/src/files/SelectionBar.tsx` |

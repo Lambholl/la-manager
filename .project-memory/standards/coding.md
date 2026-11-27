@@ -58,7 +58,7 @@ tags: [编码规范]
 | --- | --- | --- |
 | React 组件文件 PascalCase，其余模块和脚本 kebab-case | 沿用 galgame-savedata-sync 的约定 | TS、TSX、MJS |
 | 布尔名由 `@typescript-eslint/naming-convention` 检查前缀，前缀后的主体用 PascalCase；接口和配置字段同样遵守 | 统一命名，配置文件字段也是公开接口 | TypeScript |
-| JSX 里 `checked`、`disabled`、`hidden`、`open`、`readOnly`、`required` 不加前缀 | 和 DOM 属性、组件库 props 同名 | TSX |
+| JSX 里 `checked`、`disabled`、`hidden`、`indeterminate`、`open`、`readOnly`、`required` 不加前缀 | 和 DOM 属性、组件库 props 同名 | TSX |
 | 未使用的参数必须以 `_` 开头 | `tsconfig` 开启了 `noUnusedParameters` | TypeScript |
 | 对象字面量的属性名和导入名不检查命名 | 要和外部接口、第三方库的字段一致 | TypeScript |
 | 日期和时间一律用 Unix 毫秒时间戳（number），名称以 `Ms` 结尾（如 `modifiedAtMs`）；时长同样用毫秒并以 `Ms` 结尾，HTTP 头等外部标准规定单位的除外。不用 `Date` 对象和 ISO 字符串 | 接口、日志和内部计算用同一种表示，不用换算时区 | `apps/server`、`apps/shared` |
@@ -88,5 +88,7 @@ tags: [编码规范]
 | 后端返回的错误按错误码映射到文案键；没有映射的错误码显示通用错误和错误码 | 后端不返回界面文字 | `apps/web` |
 | 日期和时间用固定格式（`yy-MM-dd HH:mm` 等），不用按区域格式化的接口；文件大小用二进制单位；名称排序用固定规则的比较函数，在前端排 | 显示不随系统区域变化；后端内嵌 Node 只带英文区域数据 | `apps/web`、`apps/shared` |
 | 颜色、阴影、圆角只用主题 CSS 变量，不在组件样式里写颜色字面量 | 亮色、暗色主题只替换变量 | `apps/web` |
+| 组件样式用 CSS Modules（`组件名.module.css`），全局样式只放 `src/styles/` | 类名不互相冲突，Vite 自带支持，不加依赖 | `apps/web` |
+| 组件展示页（`src/showcase/`）的控制条和分区标题直接写英文或组件名，不经文案表；展示页里的应用组件照常用文案键 | 展示页只在开发服务器上给开发者看，不进构建产物 | `apps/web/src/showcase/` |
 | 条件渲染写成 `cond ? <X /> : null`，不用 `cond && <X />`（左侧是比较表达式时除外） | `0` 或空字符串会被渲染出来；`react/jsx-no-leaked-render` 检查 | TSX |
 | 按请求键重置的状态在渲染时用“上一次的键”比较后调整，不在 effect 里 `setState`；回调要读最新值时用 ref，并在 `useLayoutEffect` 里同步 | react-hooks 7 的 `set-state-in-effect`、`refs` 规则 | TSX |
