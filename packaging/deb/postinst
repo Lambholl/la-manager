@@ -38,8 +38,34 @@ if [ "$1" = configure ] && [ -d /run/systemd/system ]; then
   fi
 fi
 
+# 返回 en、zh 或 ja，依次读取环境变量 LC_ALL、LC_MESSAGES、LANG，再回退 /etc/default/locale。
+detect_locale() {
+  locale_value="${LC_ALL:-${LC_MESSAGES:-${LANG:-}}}"
+  if [ -z "$locale_value" ] && [ -r /etc/default/locale ]; then
+    file_lc_all=''
+    file_lc_messages=''
+    file_lang=''
+    while IFS='=' read -r locale_key locale_raw || [ -n "$locale_key" ]; do
+      locale_clean=$(printf '%s' "${locale_raw%%#*}" | tr -d "\"' \t\r")
+      case "$locale_key" in
+        LC_ALL) file_lc_all="$locale_clean" ;;
+        LC_MESSAGES) file_lc_messages="$locale_clean" ;;
+        LANG) file_lang="$locale_clean" ;;
+      esac
+    done < /etc/default/locale
+    locale_value="${file_lc_all:-${file_lc_messages:-${file_lang:-}}}"
+  fi
+  case "$locale_value" in
+    zh|zh_*|zh-*|zh.*) printf 'zh\n' ;;
+    ja|ja_*|ja-*|ja.*) printf 'ja\n' ;;
+    *) printf 'en\n' ;;
+  esac
+}
+
 if [ "$1" = configure ] && [ -z "$2" ]; then
-  cat <<'MESSAGE'
+  case "$(detect_locale)" in
+    zh)
+      cat <<'MESSAGE'
 
 λ-manager 已安装，服务已设为开机启动，现在还没有运行。
 1. 设置管理员密码：sudo la-manager passwd
@@ -48,4 +74,28 @@ if [ "$1" = configure ] && [ -z "$2" ]; then
 3. 启动服务：sudo systemctl start la-manager
 
 MESSAGE
+      ;;
+    ja)
+      cat <<'MESSAGE'
+
+λ-manager がインストールされました。サービスは自動起動が有効ですが、まだ実行されていません。
+1. 管理者パスワードを設定：sudo la-manager passwd
+2. 必要に応じてルートディレクトリ等を設定：/etc/la-manager/config.toml
+   /srv/files 以外のディレクトリを使う場合は sudo systemctl edit la-manager で [Service] ReadWritePaths=<ディレクトリ> を追加してください
+3. サービスを起動：sudo systemctl start la-manager
+
+MESSAGE
+      ;;
+    *)
+      cat <<'MESSAGE'
+
+λ-manager is installed. The service is enabled but not running yet.
+1. Set admin password: sudo la-manager passwd
+2. Edit configuration as needed: /etc/la-manager/config.toml
+   If any root is outside /srv/files, add [Service] ReadWritePaths=<dir> via: sudo systemctl edit la-manager
+3. Start the service: sudo systemctl start la-manager
+
+MESSAGE
+      ;;
+  esac
 fi

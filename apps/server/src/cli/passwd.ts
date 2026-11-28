@@ -7,8 +7,61 @@ const CTRL_C = '\u0003'
 const CTRL_D = '\u0004'
 const BACKSPACE = new Set(['\u007f', '\b'])
 
+type CliLocale = 'en' | 'zh' | 'ja'
+
+interface PasswdMessages {
+  readonly promptNew: string
+  readonly promptConfirm: string
+  readonly canceled: string
+  readonly mismatch: string
+  readonly empty: string
+  readonly updated: (configPath: string) => string
+}
+
+const PASSWD_MESSAGES: Readonly<Record<CliLocale, PasswdMessages>> = {
+  en: {
+    promptNew: 'New password: ',
+    promptConfirm: 'Confirm password: ',
+    canceled: 'Canceled',
+    mismatch: 'Passwords do not match',
+    empty: 'Password cannot be empty',
+    updated: (configPath) =>
+      `Updated password in ${configPath}. Restart the service to apply; existing login sessions are invalidated.`,
+  },
+  zh: {
+    promptNew: '新密码：',
+    promptConfirm: '再输入一次：',
+    canceled: '已取消',
+    mismatch: '两次输入的密码不一致',
+    empty: '密码不能为空',
+    updated: (configPath) =>
+      `已更新 ${configPath} 里的密码。重启服务后生效，已有的登录会话随之失效。`,
+  },
+  ja: {
+    promptNew: '新しいパスワード：',
+    promptConfirm: 'もう一度入力：',
+    canceled: 'キャンセルしました',
+    mismatch: 'パスワードが一致しません',
+    empty: 'パスワードは空にできません',
+    updated: (configPath) =>
+      `${configPath} のパスワードを更新しました。反映するにはサービスを再起動してください。既存のログインセッションは無効になります。`,
+  },
+}
+
+// 按系统环境变量解析 CLI 输出语言，默认英语。
+function detectCliLocale(): CliLocale {
+  const raw = process.env['LC_ALL'] || process.env['LC_MESSAGES'] || process.env['LANG'] || ''
+  if (/^zh(?:$|[_.-])/i.test(raw)) {
+    return 'zh'
+  }
+  if (/^ja(?:$|[_.-])/i.test(raw)) {
+    return 'ja'
+  }
+  return 'en'
+}
+
 // 从终端读一行，不回显输入。
-function readHiddenLine(prompt: string): Promise<string> {
+function readHiddenLine(prompt: string, canceledMessage: string): Promise<string> {
   const { stdin, stdout } = process
   stdout.write(prompt)
   stdin.setRawMode(true)
@@ -34,7 +87,7 @@ function readHiddenLine(prompt: string): Promise<string> {
           return
         }
         if (char === CTRL_C) {
-          finish(new Error('已取消'))
+          finish(new Error(canceledMessage))
           return
         }
         value = BACKSPACE.has(char) ? value.slice(0, -1) : value + char
@@ -54,14 +107,14 @@ async function readFirstLine(): Promise<string> {
   return ''
 }
 
-async function readNewPassword(): Promise<string> {
+async function readNewPassword(messages: PasswdMessages): Promise<string> {
   if (!process.stdin.isTTY) {
     return readFirstLine()
   }
-  const password = await readHiddenLine('新密码：')
-  const confirmation = await readHiddenLine('再输入一次：')
+  const password = await readHiddenLine(messages.promptNew, messages.canceled)
+  const confirmation = await readHiddenLine(messages.promptConfirm, messages.canceled)
   if (password !== confirmation) {
-    throw new Error('两次输入的密码不一致')
+    throw new Error(messages.mismatch)
   }
   return password
 }
@@ -73,16 +126,17 @@ async function readNewPassword(): Promise<string> {
  * @returns 进程退出码：0 成功，1 失败（原因已写到标准错误）。
  */
 export async function runPasswd(configPath: string): Promise<number> {
+  const messages = PASSWD_MESSAGES[detectCliLocale()]
   try {
     // 先按完整结构校验一遍，配置本身有错时不改文件。
     await loadConfig(configPath)
-    const password = await readNewPassword()
+    const password = await readNewPassword(messages)
     if (password === '') {
-      throw new Error('密码不能为空')
+      throw new Error(messages.empty)
     }
     const text = replacePasswordHash(await readConfigText(configPath), await hashPassword(password))
     await writeConfigText(configPath, text)
-    console.log(`已更新 ${configPath} 里的密码。重启服务后生效，已有的登录会话随之失效。`)
+    console.log(messages.updated(configPath))
     return 0
   } catch (error) {
     console.error(error instanceof Error ? error.message : String(error))

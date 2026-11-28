@@ -21,9 +21,9 @@ if [ "$1" = purge ]; then
   rm -rf /etc/la-manager /var/lib/la-manager
   # 服务用户还有进程在运行时删不掉，这时只提示，不让 purge 失败。
   if getent passwd la-manager >/dev/null; then
-    userdel la-manager || echo '无法删除系统用户 la-manager' >&2
+    userdel la-manager || echo 'Failed to remove system user la-manager' >&2
   fi
   if getent group la-manager >/dev/null; then
-    groupdel la-manager || echo '无法删除用户组 la-manager' >&2
+    groupdel la-manager || echo 'Failed to remove group la-manager' >&2
   fi
 fi
