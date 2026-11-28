@@ -142,6 +142,20 @@ describe('列目录', () => {
     const response = await (await buildApp({ allowIndexing: true })).inject('/api/roots')
     assert.equal(response.headers['x-robots-tag'], undefined)
   })
+
+  test('robots.txt 默认禁止爬虫抓取', async () => {
+    const response = await (await buildApp()).inject('/robots.txt')
+    assert.equal(response.statusCode, 200)
+    assert.match(String(response.headers['content-type']), /^text\/plain/)
+    assert.equal(response.body, 'User-agent: *\nDisallow: /\n')
+  })
+
+  test('visitor.allowIndexing 开启时 robots.txt 只禁止 /api/ 和 /dl/', async () => {
+    const response = await (await buildApp({ allowIndexing: true })).inject('/robots.txt')
+    assert.equal(response.statusCode, 200)
+    assert.match(String(response.headers['content-type']), /^text\/plain/)
+    assert.equal(response.body, 'User-agent: *\nDisallow: /api/\nDisallow: /dl/\n')
+  })
 })
 
 describe('搜索', () => {

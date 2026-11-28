@@ -92,7 +92,7 @@
 | `trash.isEnabled` | `true` | 开启回收站，删除时移至 `<根目录>/.la-trash/`（列表中隐藏，要求根目录可写） |
 | `visitor.allowSearch` | `false` | 允许访客搜索 `isPublic` 根目录（按 IP 限流） |
 | `visitor.allowArchive` | `false` | 允许访客从 `isPublic` 根目录打包下载 `.zip`（按 IP 限流） |
-| `visitor.allowIndexing` | `false` | 为 `false` 时返回 `X-Robots-Tag: noindex` |
+| `visitor.allowIndexing` | `false` | 允许搜索引擎收录；自动更改 `robots.txt` |
 | `downloadLinks.ttlHours` | `24` | 签名下载链接有效期（小时），正数 |
 | `editor.maxFileSizeMiB` | `5` | 在线编辑最大文件大小（MiB），正数（仅 UTF-8 文本） |
 | `upload.maxFileSizeMiB` | 未设置 | 单文件上传上限（MiB），正数；省略则不限制 |

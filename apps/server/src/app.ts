@@ -1,7 +1,7 @@
 import { randomBytes } from 'node:crypto'
 import Fastify from 'fastify'
 import type { FastifyError, FastifyInstance } from 'fastify'
-import { HEALTH_PATH } from '@la-manager/shared'
+import { DOWNLOAD_LINK_PREFIX, HEALTH_PATH } from '@la-manager/shared'
 import type { ErrorResponse, HealthResponse } from '@la-manager/shared'
 import { registerAuth } from './auth/auth-hooks.ts'
 import { DownloadLinkSigner } from './auth/download-links.ts'
@@ -40,6 +40,14 @@ export interface AppOptions {
   readonly isRequestLogEnabled?: boolean
   /** 前端构建产物的目录，须含 index.html；不写时只提供接口和文件链接。 */
   readonly webDirectory?: string
+}
+
+const ROBOTS_PATH = '/robots.txt'
+
+function formatRobotsTxt(allowIndexing: boolean): string {
+  return allowIndexing
+    ? `User-agent: *\nDisallow: /api/\nDisallow: ${DOWNLOAD_LINK_PREFIX}\n`
+    : 'User-agent: *\nDisallow: /\n'
 }
 
 /** 按配置创建 Fastify 实例并注册认证和路由；监听和关闭由调用方负责。 */
@@ -90,6 +98,9 @@ export function createApp(config: Config, options: AppOptions): FastifyInstance 
   app.get(HEALTH_PATH, { config: { operation: 'session' } }, (): HealthResponse => ({
     status: 'ok',
   }))
+  app.get(ROBOTS_PATH, { config: { operation: 'session' } }, (_request, reply) =>
+    reply.type('text/plain; charset=utf-8').send(formatRobotsTxt(config.visitor.allowIndexing)),
+  )
   registerSessionRoutes(app, {
     config,
     sessionCodec,

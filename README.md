@@ -92,7 +92,7 @@ Reads `/etc/la-manager/config.toml` (`0640`, `root:la-manager`) or `LA_MANAGER_C
 | `trash.isEnabled` | `true` | Moves deleted items to `<root>/.la-trash/` (hidden from listing; requires writable root) |
 | `visitor.allowSearch` | `false` | IP rate-limited; applies to `isPublic` roots |
 | `visitor.allowArchive` | `false` | IP rate-limited `.zip` downloads; applies to `isPublic` roots |
-| `visitor.allowIndexing` | `false` | Sends `X-Robots-Tag: noindex` when `false` |
+| `visitor.allowIndexing` | `false` | Whether to block search engine crawling and indexing; changes `/robots.txt` automatically |
 | `downloadLinks.ttlHours` | `24` | Positive number |
 | `editor.maxFileSizeMiB` | `5` | Positive number (UTF-8 files only) |
 | `upload.maxFileSizeMiB` | unset | Positive number; omit for unlimited |
