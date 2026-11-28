@@ -36,12 +36,20 @@
   align-items: center;
 }
 
-.body .row:hover {
+.rows .row:hover {
   background: var(--color-surface-hover);
 }
 
-.body .row[aria-selected='true'] {
+.rows .row[aria-selected='true'] {
   background: var(--color-selected);
+}
+
+/* 触屏长按弹出操作菜单，不选中文字，也不弹出系统的链接菜单。 */
+@media (pointer: coarse) {
+  .rows .row {
+    -webkit-touch-callout: none;
+    user-select: none;
+  }
 }
 
 .cell {
@@ -112,6 +120,18 @@
   min-width: 0;
 }
 
+.withLocation {
+  flex-direction: column;
+}
+
+.location {
+  overflow: hidden;
+  color: var(--color-text-muted);
+  font-size: 0.8125rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .label {
   overflow: hidden;
   text-overflow: ellipsis;
@@ -127,7 +147,7 @@
   color: var(--color-text-muted);
 }
 
-.body .emptyRow:hover {
+.rows .emptyRow:hover {
   background: none;
 }
 

@@ -1,0 +1,12 @@
+.form {
+  display: flex;
+  flex: 1 1 12rem;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+  max-width: 20rem;
+}
+
+.field {
+  flex: 1;
+}

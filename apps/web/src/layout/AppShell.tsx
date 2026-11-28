@@ -1,9 +1,11 @@
 import { Dialog } from '@base-ui/react/dialog'
 import { Menu } from 'lucide-react'
+import { useState } from 'react'
 import type { ReactElement, ReactNode } from 'react'
 import { IconButton } from '../components/IconButton.tsx'
 import { useTranslate } from '../i18n/translate-context.ts'
 import styles from './AppShell.module.css'
+import { scrollContainerContext } from './scroll-container-context.ts'
 
 /** AppShell 的参数。 */
 export interface AppShellProps {
@@ -20,7 +22,7 @@ export interface AppShellProps {
   onNavigationOpenChange: (isOpen: boolean) => void
 }
 
-/** 显示应用的整体布局：侧栏、顶栏和内容区。 */
+/** 显示应用的整体布局：侧栏、顶栏和内容区；内容区的滚动容器通过 scrollContainerContext 提供给 children。 */
 export function AppShell({
   sidebar,
   header,
@@ -30,6 +32,7 @@ export function AppShell({
   onNavigationOpenChange,
 }: AppShellProps): ReactElement {
   const t = useTranslate()
+  const [contentElement, setContentElement] = useState<HTMLElement | null>(null)
   return (
     <div className={styles.shell}>
       <aside className={styles.sidebar}>{sidebar}</aside>
@@ -44,10 +47,13 @@ export function AppShell({
           {header}
         </header>
         <main
+          ref={setContentElement}
           className={styles.content}
           data-has-overlay={overlay === undefined || overlay === null ? undefined : ''}
         >
-          {children}
+          <scrollContainerContext.Provider value={contentElement}>
+            {children}
+          </scrollContainerContext.Provider>
         </main>
         {overlay === undefined || overlay === null ? null : (
           <div className={styles.overlay}>{overlay}</div>

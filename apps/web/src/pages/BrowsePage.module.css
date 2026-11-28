@@ -10,3 +10,28 @@
   justify-content: flex-end;
   gap: 0.75rem;
 }
+
+.toolbar {
+  flex-wrap: wrap;
+}
+
+/* 列表视图里的排序按钮：宽屏有列标题可以点，只在窄屏显示。 */
+@media (min-width: 40.0625rem) {
+  .narrowOnly {
+    display: none;
+  }
+}
+
+.searchSummary {
+  padding: 0 0.5rem 0.75rem;
+  color: var(--color-text-muted);
+  font-size: 0.875rem;
+}
+
+.searchSummary p {
+  margin: 0;
+}
+
+.truncated {
+  color: var(--color-accent-text);
+}

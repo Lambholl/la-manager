@@ -17,6 +17,12 @@ export const loginRequestSchema = z.object({
 /** 登录请求体。 */
 export type LoginRequest = z.infer<typeof loginRequestSchema>
 
+// 界面用它和权限矩阵的查询函数决定显示哪些操作入口，结构与 PermissionSettings 一致。
+const permissionSettingsSchema = z.object({
+  allowSearch: z.boolean(),
+  allowArchive: z.boolean(),
+})
+
 /** 查看登录状态和登录成功时响应的 schema。 */
 export const sessionResponseSchema = z.discriminatedUnion('identity', [
   z.object({
@@ -24,11 +30,15 @@ export const sessionResponseSchema = z.discriminatedUnion('identity', [
     username: z.string(),
     /** 写操作要在 CSRF_HEADER 请求头里带上这个值。 */
     csrfToken: z.string(),
+    /** 配置里改变权限矩阵单元格的开关。 */
+    permissionSettings: permissionSettingsSchema,
   }),
   z.object({
     identity: z.literal('visitor'),
     /** 是否有公开根目录；没有时界面只显示登录页。 */
     hasPublicRoot: z.boolean(),
+    /** 配置里改变权限矩阵单元格的开关。 */
+    permissionSettings: permissionSettingsSchema,
   }),
 ])
 

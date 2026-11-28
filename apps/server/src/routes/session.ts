@@ -2,7 +2,7 @@ import { timingSafeEqual } from 'node:crypto'
 import type { FastifyInstance, FastifyReply } from 'fastify'
 import { SESSION_PATH, loginRequestSchema } from '@la-manager/shared'
 import type { SessionResponse } from '@la-manager/shared'
-import { setSessionCookie } from '../auth/auth-hooks.ts'
+import { getPermissionSettings, setSessionCookie } from '../auth/auth-hooks.ts'
 import { formatClearedSessionCookie } from '../auth/cookies.ts'
 import type { LoginLimiter } from '../auth/login-limiter.ts'
 import { verifyPassword } from '../auth/password.ts'
@@ -38,16 +38,18 @@ export function registerSessionRoutes(
 ): void {
   const { config, sessionCodec, loginLimiter, clock, writeAuthLog } = dependencies
   const hasPublicRoot = config.roots.some((root) => root.isPublic)
+  const permissionSettings = getPermissionSettings(config)
 
   const describeAdmin = (session: Session): SessionResponse => ({
     identity: 'admin',
     username: config.auth.username,
     csrfToken: session.csrfToken,
+    permissionSettings,
   })
 
   app.get(SESSION_PATH, { config: { operation: 'session' } }, (request): SessionResponse =>
     request.session === null
-      ? { identity: 'visitor', hasPublicRoot }
+      ? { identity: 'visitor', hasPublicRoot, permissionSettings }
       : describeAdmin(request.session),
   )
 

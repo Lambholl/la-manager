@@ -23,7 +23,15 @@ export const ja: Messages = {
   download: 'ダウンロード',
   downloadArchive: 'まとめてダウンロード',
   moreActions: 'その他の操作',
-  searchFileName: 'ファイル名を検索',
+  searchFileName: 'ファイル名で検索',
+  clearSearch: '検索をクリア',
+  searchResultCount: (query: string, count: number): string =>
+    `名前に「${query}」を含む項目：${count} 件`,
+  searchTruncated:
+    '結果が多すぎるため、一部だけを表示しています。より具体的なキーワードで検索してください。',
+  searchNoResults: (query: string): string => `名前に「${query}」を含む項目はありません`,
+  searchFailed: '検索できませんでした',
+  sortBy: '並べ替え',
   viewMode: '表示',
   viewList: 'リスト',
   viewGrid: 'グリッド',
@@ -38,6 +46,10 @@ export const ja: Messages = {
   symlink: 'シンボリックリンク',
 
   open: '開く',
+  select: '選択',
+  deselect: '選択を解除',
+  openLocation: '保存先のフォルダーを開く',
+  refresh: '再読み込み',
   rename: '名前を変更',
   moveTo: '移動',
   copyTo: 'コピー',

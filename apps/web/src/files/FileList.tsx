@@ -1,33 +1,28 @@
-import type { Entry } from '@la-manager/shared'
 import { ArrowDown, ArrowUp, FolderOpen, FolderUp, Link2 } from 'lucide-react'
+import { useRef } from 'react'
 import type { ReactElement } from 'react'
 import { Checkbox } from '../components/Checkbox.tsx'
 import { formatDateTime, formatSize } from '../format.ts'
 import type { MessageKey } from '../i18n/translate.ts'
 import { useTranslate } from '../i18n/translate-context.ts'
+import { getItemLocation, getNextSort, toggleRowSelected } from './file-table.ts'
+import type { FileItem, FileTable, SortKey, SortState } from './file-table.ts'
 import { FileIcon } from './FileIcon.tsx'
 import styles from './FileList.module.css'
-
-/** 排序依据。 */
-export type SortKey = 'name' | 'size' | 'modified'
-
-/** 当前的排序方式。 */
-export interface SortState {
-  key: SortKey
-  direction: 'ascending' | 'descending'
-}
+import { useVirtualRows } from './use-virtual-rows.ts'
 
 /** FileList 和 FileGrid 共用的参数。 */
 export interface FileViewProps {
-  /** 按显示顺序排好的条目。 */
-  entries: readonly Entry[]
-  selectedNames: ReadonlySet<string>
-  /** 勾选或取消勾选条目时以新的选中集合触发。 */
-  onSelectionChange: (selectedNames: ReadonlySet<string>) => void
+  /** 已排好序的条目和选中状态。 */
+  table: FileTable
   /** 点击条目名称时触发。 */
-  onOpen: (entry: Entry) => void
+  onOpen: (item: FileItem) => void
   /** 传入时在最前面显示 `..`，点击时触发；在根目录本身时不传。 */
   onOpenParent?: (() => void) | undefined
+  /** 为 true 时在名称下面显示条目所在的文件夹，如搜索结果。默认 false。 */
+  isLocationShown?: boolean | undefined
+  /** 没有条目时显示的提示。 */
+  emptyMessage: string
 }
 
 /** FileList 的参数。 */
@@ -43,31 +38,34 @@ const COLUMN_LABELS: Readonly<Record<SortKey, MessageKey>> = {
   modified: 'columnModified',
 }
 
-function toggleName(names: ReadonlySet<string>, name: string, checked: boolean): Set<string> {
-  const next = new Set(names)
-  if (checked) {
-    next.add(name)
-  } else {
-    next.delete(name)
-  }
-  return next
-}
+// 宽屏一行的高度，窄屏和显示位置的行更高，渲染后按实际高度修正。
+const ESTIMATED_ROW_HEIGHT_PX = 44
 
 /**
- * 以表格显示文件夹里的条目：复选框、图标和名称、大小、修改时间，列标题可以排序。
- * 文件夹为空时在表格里显示提示。
+ * 以表格显示条目：复选框、图标和名称、大小、修改时间，列标题可以排序。
+ * 只渲染滚动到可见范围附近的行；没有条目时在表格里显示 emptyMessage。
  */
 export function FileList({
-  entries,
-  selectedNames,
-  onSelectionChange,
+  table,
   onOpen,
   onOpenParent,
+  isLocationShown = false,
+  emptyMessage,
   sort,
   onSortChange,
 }: FileListProps): ReactElement {
   const t = useTranslate()
-  const selectedCount = entries.filter((entry) => selectedNames.has(entry.name)).length
+  const rows = table.getRowModel().rows
+  const isAllSelected = table.getIsAllRowsSelected()
+  const bodyRef = useRef<HTMLDivElement>(null)
+  const { virtualizer, indexes, paddingTop, paddingBottom } = useVirtualRows({
+    count: rows.length,
+    estimatedRowHeight: ESTIMATED_ROW_HEIGHT_PX,
+    getRowKey: (index) => rows[index]?.id ?? '',
+    bodyRef,
+  })
+  // 列标题占第 1 行，`..` 占一行，条目从其后开始编号。
+  const firstRowIndex = onOpenParent === undefined ? 2 : 3
 
   function renderSortButton(key: SortKey): ReactElement {
     const isActive = sort.key === key
@@ -77,12 +75,7 @@ export function FileList({
         type="button"
         className={styles.sortButton}
         data-active={isActive ? '' : undefined}
-        onClick={() =>
-          onSortChange({
-            key,
-            direction: isActive && sort.direction === 'ascending' ? 'descending' : 'ascending',
-          })
-        }
+        onClick={() => onSortChange(getNextSort(sort, key))}
       >
         {t(COLUMN_LABELS[key])}
         {isActive ? <Arrow size={14} aria-hidden /> : null}
@@ -95,18 +88,17 @@ export function FileList({
   }
 
   return (
-    <div role="table" className={styles.table}>
+    <div role="table" aria-rowcount={rows.length + firstRowIndex - 1} className={styles.table}>
       <div role="rowgroup" className={styles.headerGroup}>
-        <div role="row" className={`${styles.row} ${styles.header}`}>
+        <div role="row" aria-rowindex={1} className={`${styles.row} ${styles.header}`}>
           <div role="columnheader" className={`${styles.cell} ${styles.checkCell}`}>
             <Checkbox
               label={t('selectAll')}
-              checked={entries.length > 0 && selectedCount === entries.length}
-              indeterminate={selectedCount > 0 && selectedCount < entries.length}
-              disabled={entries.length === 0}
-              onCheckedChange={(checked) =>
-                onSelectionChange(new Set(checked ? entries.map((entry) => entry.name) : []))
-              }
+              checked={isAllSelected}
+              // getIsSomeRowsSelected 在全部选中时也为 true。
+              indeterminate={!isAllSelected && table.getIsSomeRowsSelected()}
+              disabled={rows.length === 0}
+              onCheckedChange={(checked) => table.toggleAllRowsSelected(checked)}
             />
           </div>
           <div role="columnheader" aria-sort={getAriaSort('name')} className={styles.cell}>
@@ -128,65 +120,93 @@ export function FileList({
           </div>
         </div>
       </div>
-      <div role="rowgroup" className={styles.body}>
-        {onOpenParent === undefined ? null : (
-          <div role="row" className={styles.row}>
-            <div role="cell" className={styles.checkCell} />
-            <div role="cell" className={styles.cell}>
-              <button
-                type="button"
-                className={`${styles.name} ${styles.directory}`}
-                aria-label={t('parentFolder')}
-                title={t('parentFolder')}
-                onClick={onOpenParent}
-              >
-                <FolderUp size={20} aria-hidden />
-                <span className={styles.label}>..</span>
-              </button>
+      {onOpenParent === undefined && rows.length > 0 ? null : (
+        <div role="rowgroup" className={styles.rows}>
+          {onOpenParent === undefined ? null : (
+            <div role="row" aria-rowindex={2} className={styles.row}>
+              <div role="cell" className={styles.checkCell} />
+              <div role="cell" className={styles.cell}>
+                <button
+                  type="button"
+                  className={`${styles.name} ${styles.directory}`}
+                  aria-label={t('parentFolder')}
+                  title={t('parentFolder')}
+                  onClick={onOpenParent}
+                >
+                  <FolderUp size={20} aria-hidden />
+                  <span className={styles.label}>..</span>
+                </button>
+              </div>
+              <div role="cell" className={styles.numeric} />
+              <div role="cell" className={styles.numeric} />
             </div>
-            <div role="cell" className={styles.numeric} />
-            <div role="cell" className={styles.numeric} />
-          </div>
-        )}
-        {entries.length === 0 ? (
-          <div role="row" className={`${styles.row} ${styles.emptyRow}`}>
-            <div role="cell" aria-colspan={4} className={styles.empty}>
-              <FolderOpen size={20} aria-hidden />
-              {t('folderEmpty')}
+          )}
+          {rows.length === 0 ? (
+            <div role="row" className={`${styles.row} ${styles.emptyRow}`}>
+              <div role="cell" aria-colspan={4} className={styles.empty}>
+                <FolderOpen size={20} aria-hidden />
+                {emptyMessage}
+              </div>
             </div>
-          </div>
-        ) : null}
-        {entries.map((entry) => {
-          const isSelected = selectedNames.has(entry.name)
-          const size = entry.kind === 'file' ? formatSize(entry.size) : ''
-          const modified = formatDateTime(entry.modifiedAtMs)
+          ) : null}
+        </div>
+      )}
+      <div
+        ref={bodyRef}
+        role="rowgroup"
+        className={styles.rows}
+        style={{ paddingTop, paddingBottom }}
+      >
+        {indexes.map((index) => {
+          const row = rows[index]
+          if (row === undefined) {
+            return null
+          }
+          const item = row.original
+          const isSelected = row.getIsSelected()
+          const size = item.kind === 'file' ? formatSize(item.size) : ''
+          const modified = formatDateTime(item.modifiedAtMs)
           return (
-            <div key={entry.name} role="row" aria-selected={isSelected} className={styles.row}>
+            <div
+              key={row.id}
+              ref={virtualizer.measureElement}
+              data-index={index}
+              data-row-id={row.id}
+              role="row"
+              aria-rowindex={index + firstRowIndex}
+              aria-selected={isSelected}
+              className={styles.row}
+            >
               <div role="cell" className={`${styles.cell} ${styles.checkCell}`}>
                 <Checkbox
-                  label={t('selectEntry', entry.name)}
+                  label={t('selectEntry', item.name)}
                   checked={isSelected}
-                  onCheckedChange={(checked) =>
-                    onSelectionChange(toggleName(selectedNames, entry.name, checked))
-                  }
+                  onCheckedChange={(checked, event) => toggleRowSelected(row, checked, event)}
                 />
               </div>
               <div role="cell" className={styles.cell}>
                 <button
                   type="button"
-                  className={[styles.name, entry.kind === 'directory' ? styles.directory : '']
+                  className={[styles.name, item.kind === 'directory' ? styles.directory : '']
                     .filter(Boolean)
                     .join(' ')}
-                  onClick={() => onOpen(entry)}
+                  onClick={() => onOpen(item)}
                 >
-                  <FileIcon entry={entry} />
-                  <span className={styles.text}>
-                    <span className={styles.label}>{entry.name}</span>
+                  <FileIcon entry={item} />
+                  <span
+                    className={[styles.text, isLocationShown ? styles.withLocation : '']
+                      .filter(Boolean)
+                      .join(' ')}
+                  >
+                    <span className={styles.label}>{item.name}</span>
+                    {isLocationShown ? (
+                      <span className={styles.location}>{getItemLocation(item)}</span>
+                    ) : null}
                     <span className={styles.details}>
                       {size === '' ? modified : `${modified} · ${size}`}
                     </span>
                   </span>
-                  {entry.isSymlink ? (
+                  {item.isSymlink ? (
                     <Link2 size={14} className={styles.symlink} aria-label={t('symlink')} />
                   ) : null}
                 </button>

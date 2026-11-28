@@ -8,12 +8,14 @@ import styles from './SelectionBar.module.css'
 /** SelectionBar 的参数。 */
 export interface SelectionBarProps {
   selectedCount: number
-  onDownload: () => void
-  onDelete: () => void
+  /** 传入时显示打包下载按钮，点击时触发。 */
+  onDownload?: (() => void) | undefined
+  /** 传入时显示删除按钮，点击时触发。 */
+  onDelete?: (() => void) | undefined
   onClearSelection: () => void
 }
 
-/** 显示选中的条目数，以及对选中条目的打包下载、删除和取消选择按钮。 */
+/** 显示选中的条目数和取消选择按钮，以及传入了回调的打包下载、删除按钮。 */
 export function SelectionBar({
   selectedCount,
   onDownload,
@@ -32,17 +34,21 @@ export function SelectionBar({
       <span className={styles.count} aria-live="polite">
         {t('selectedCount', selectedCount)}
       </span>
-      <Button size="small" icon={<Download size={16} aria-hidden />} onClick={onDownload}>
-        {t('downloadArchive')}
-      </Button>
-      <Button
-        size="small"
-        variant="danger"
-        icon={<Trash size={16} aria-hidden />}
-        onClick={onDelete}
-      >
-        {t('delete')}
-      </Button>
+      {onDownload === undefined ? null : (
+        <Button size="small" icon={<Download size={16} aria-hidden />} onClick={onDownload}>
+          {t('downloadArchive')}
+        </Button>
+      )}
+      {onDelete === undefined ? null : (
+        <Button
+          size="small"
+          variant="danger"
+          icon={<Trash size={16} aria-hidden />}
+          onClick={onDelete}
+        >
+          {t('delete')}
+        </Button>
+      )}
     </div>
   )
 }

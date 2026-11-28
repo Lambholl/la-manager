@@ -1,5 +1,5 @@
 import { Toast } from '@base-ui/react/toast'
-import type { Entry } from '@la-manager/shared'
+import type { RowSelectionState } from '@tanstack/react-table'
 import { Ellipsis, FilePlus, FolderPlus, LayoutGrid, List, Search, Upload } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import type { ReactElement } from 'react'
@@ -10,11 +10,11 @@ import { IconButton } from '../components/IconButton.tsx'
 import { SegmentedControl } from '../components/SegmentedControl.tsx'
 import { StatusPanel } from '../components/StatusPanel.tsx'
 import { TextField } from '../components/TextField.tsx'
+import { useFileTable } from '../files/file-table.ts'
+import type { FileItem, SortState } from '../files/file-table.ts'
 import { FileGrid } from '../files/FileGrid.tsx'
 import { FileList } from '../files/FileList.tsx'
-import type { SortState } from '../files/FileList.tsx'
 import { SelectionBar } from '../files/SelectionBar.tsx'
-import { sortEntries } from '../files/sort-entries.ts'
 import { useTranslate } from '../i18n/translate-context.ts'
 import { AppShell } from '../layout/AppShell.tsx'
 import { Breadcrumbs } from '../layout/Breadcrumbs.tsx'
@@ -43,28 +43,27 @@ export function LayoutDemo({ folderState }: LayoutDemoProps): ReactElement {
   const [viewMode, setViewMode] = useState<'list' | 'grid'>('list')
   const [query, setQuery] = useState('')
   const [sort, setSort] = useState<SortState>({ key: 'name', direction: 'ascending' })
-  const [selectedNames, setSelectedNames] = useState<ReadonlySet<string>>(new Set())
+  const [rowSelection, setRowSelection] = useState<RowSelectionState>({})
 
-  const entries = useMemo(
-    () =>
+  const items = useMemo(
+    (): FileItem[] =>
       folderState === 'empty'
         ? []
-        : sortEntries(
-            SAMPLE_ENTRIES.filter((entry) =>
-              entry.name.toLowerCase().includes(query.toLowerCase()),
-            ),
-            sort,
-          ),
-    [folderState, query, sort],
+        : SAMPLE_ENTRIES.filter((entry) =>
+            entry.name.toLowerCase().includes(query.toLowerCase()),
+          ).map((entry) => ({ ...entry, path: entry.name })),
+    [folderState, query],
   )
+  const table = useFileTable({ items, sort, rowSelection, onRowSelectionChange: setRowSelection })
+  const selectedCount = table.getSelectedRowModel().rows.length
   const entryMenu = createEntryMenu(t, (label) => toastManager.add({ title: label }))
 
-  function handleOpen(entry: Entry): void {
-    if (entry.kind === 'directory') {
-      setSegments([...segments, entry.name])
-      setSelectedNames(new Set())
+  function handleOpen(item: FileItem): void {
+    if (item.kind === 'directory') {
+      setSegments([...segments, item.name])
+      setRowSelection({})
     } else {
-      toastManager.add({ title: t('open'), description: entry.name })
+      toastManager.add({ title: t('open'), description: item.name })
     }
   }
 
@@ -83,16 +82,15 @@ export function LayoutDemo({ folderState }: LayoutDemoProps): ReactElement {
       )
     }
     const viewProps = {
-      entries,
-      selectedNames,
-      onSelectionChange: setSelectedNames,
+      table,
+      emptyMessage: t('folderEmpty'),
       onOpen: handleOpen,
       onOpenParent:
         segments.length === 0
           ? undefined
           : () => {
               setSegments(segments.slice(0, -1))
-              setSelectedNames(new Set())
+              setRowSelection({})
             },
     }
     return (
@@ -172,12 +170,12 @@ export function LayoutDemo({ folderState }: LayoutDemoProps): ReactElement {
       onNavigationOpenChange={setIsNavigationOpen}
       header={header}
       overlay={
-        selectedNames.size > 0 && folderState === 'entries' ? (
+        selectedCount > 0 && folderState === 'entries' ? (
           <SelectionBar
-            selectedCount={selectedNames.size}
+            selectedCount={selectedCount}
             onDownload={() => toastManager.add({ title: t('downloadArchive') })}
             onDelete={() => toastManager.add({ title: t('delete') })}
-            onClearSelection={() => setSelectedNames(new Set())}
+            onClearSelection={() => setRowSelection({})}
           />
         ) : null
       }

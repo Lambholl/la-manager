@@ -104,7 +104,11 @@ describe('路由声明', () => {
 describe('登录和会话', () => {
   test('未登录时身份为访客', async () => {
     const response = await buildApp().inject('/api/session')
-    assert.deepEqual(response.json(), { identity: 'visitor', hasPublicRoot: true })
+    assert.deepEqual(response.json(), {
+      identity: 'visitor',
+      hasPublicRoot: true,
+      permissionSettings: { allowSearch: false, allowArchive: false },
+    })
   })
 
   test('登录成功后 cookie 带 HttpOnly、Secure、SameSite=Strict，会话身份为管理员', async () => {

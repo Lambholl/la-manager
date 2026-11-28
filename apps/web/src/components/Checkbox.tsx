@@ -11,8 +11,8 @@ export interface CheckboxProps {
   disabled?: boolean
   /** 无障碍名称；复选框旁边没有可见的文字时必填。 */
   label?: string
-  /** 用户点击或按空格切换时触发。 */
-  onCheckedChange: (checked: boolean) => void
+  /** 用户点击或按空格切换时触发；event 是触发切换的原生事件，可以读取 Shift 等修饰键。 */
+  onCheckedChange: (checked: boolean, event: Event) => void
   className?: string | undefined
 }
 
@@ -31,7 +31,7 @@ export function Checkbox({
       indeterminate={indeterminate}
       disabled={disabled}
       aria-label={label}
-      onCheckedChange={onCheckedChange}
+      onCheckedChange={(checked, details) => onCheckedChange(checked, details.event)}
       className={[styles.root, className].filter(Boolean).join(' ')}
     >
       <BaseCheckbox.Indicator className={styles.indicator}>

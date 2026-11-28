@@ -39,8 +39,8 @@ tags: [代码地图]
 | `apps/web/src/styles/` | 主题变量（`theme.css`）和全局基础样式（`base.css`） | 颜色、阴影、圆角只在 `theme.css` 定义，每个颜色用 `light-dark()` 同时给出亮色和暗色的值 |
 | `apps/web/src/theme/` | 主题选择（跟随系统、亮色、暗色）的读取、保存和应用 | 无 |
 | `apps/web/src/components/` | 基础组件：按钮、输入框、复选框、分段选择、菜单、对话框、进度条、提示、加载中和加载失败的状态面板（`StatusPanel`）；交互由 Base UI 提供 | 只依赖主题变量和文案键，不含业务逻辑 |
-| `apps/web/src/layout/` | 整体布局（`AppShell`，含浮在内容区底部的 `overlay`）、侧栏、面包屑 | 窄屏（48rem 以下）侧栏收进抽屉 |
-| `apps/web/src/files/` | 文件列表和网格视图（含上一级 `..` 和空文件夹提示）、条目排序、文件图标、选中条（`SelectionBar`）、同名冲突对话框 | 只接收数据和回调，不发请求 |
+| `apps/web/src/layout/` | 整体布局（`AppShell`，含浮在内容区底部的 `overlay`，内容区的滚动容器经 `scrollContainerContext` 提供）、侧栏、面包屑 | 窄屏（48rem 以下）侧栏收进抽屉 |
+| `apps/web/src/files/` | 列表和网格共用的表格（`file-table.ts`：排序、选中、以路径标识每一行）、名称比较（`compare-names.ts`）、虚拟滚动（`use-virtual-rows.ts`）、列表和网格视图（含 `..` 和空列表提示）、搜索框、文件图标、选中条（`SelectionBar`）、同名冲突对话框 | 只接收数据和回调，不发请求 |
 | `apps/web/src/transfers/` | 上传队列面板 | 只接收数据和回调，不发请求 |
 | `apps/web/src/format.ts` | 文件大小和时间的显示格式 | 不随界面语言变化 |
 | `apps/web/showcase.html`、`apps/web/src/showcase/` | 组件展示页：开发服务器的 `/showcase.html`，用固定数据显示应用布局和各组件的各种状态 | 不进构建产物：`vite build` 只打包 `index.html` |

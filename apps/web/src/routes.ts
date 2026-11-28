@@ -6,6 +6,8 @@ export const SETTINGS_PATH = '/settings'
 export const BROWSE_PREFIX = '/browse/'
 /** 登录后要回到的地址所在的查询参数。 */
 const NEXT_PARAM = 'next'
+/** 浏览页地址里搜索关键词所在的查询参数。 */
+const SEARCH_PARAM = 'q'
 
 /** 浏览页地址里的根目录名和文件夹路径。 */
 export interface BrowseTarget {
@@ -14,9 +16,21 @@ export interface BrowseTarget {
   segments: readonly string[]
 }
 
-/** 浏览指定文件夹的页面地址，各段分别编码。 */
-export function getBrowsePath(rootName: string, segments: readonly string[] = []): string {
-  return BROWSE_PREFIX + [rootName, ...segments].map(encodeURIComponent).join('/')
+/** 浏览指定文件夹的页面地址，各段分别编码；query 不为空时是在这个文件夹及子文件夹里搜索的地址。 */
+export function getBrowsePath(
+  rootName: string,
+  segments: readonly string[] = [],
+  query = '',
+): string {
+  const path = BROWSE_PREFIX + [rootName, ...segments].map(encodeURIComponent).join('/')
+  return query === ''
+    ? path
+    : `${path}?${new URLSearchParams({ [SEARCH_PARAM]: query }).toString()}`
+}
+
+/** 浏览页地址的查询字符串里的搜索关键词，去掉首尾空白；不是搜索的地址时为空字符串。 */
+export function getSearchQuery(search: string): string {
+  return (new URLSearchParams(search).get(SEARCH_PARAM) ?? '').trim()
 }
 
 /**

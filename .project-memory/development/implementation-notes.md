@@ -52,4 +52,11 @@ tags: [实现]
 | 浏览页地址的解码 | 浏览页从未解码的 `location.pathname`（wouter 的 `usePathname`）逐段 `decodeURIComponent`，不用 wouter 的路由参数 | wouter 匹配前对整个路径做 `decodeURI`，名称里的 `%25` 会先变成 `%`，再逐段解码就错了 | `apps/web/src/routes.ts`、`apps/web/src/App.tsx` |
 | 路由里的跳转 | `Redirect` 以目标地址作 `key` | wouter 的 `Switch` 在路由之间复用同一个组件实例，`Redirect` 只在挂载时跳转一次，不加 `key` 时从登录页转到 `/` 后不再转到根目录 | `apps/web/src/App.tsx` |
 | 会话失效的发现 | 管理员身份的请求得到 401 或 404 时重新读取会话，变成访客才转到登录页 | 会话失效后后端按访客处理：写操作返回 401，私有根目录返回 404；只看 401 发现不了浏览时的失效 | `apps/web/src/api/api-client.ts`、`apps/web/src/session/SessionProvider.tsx` |
+| 文件夹排在文件前面 | `file-table.ts` 的排序状态总以隐藏的 `kind` 列开头，再接选中的列；按大小或时间排序时最后加名称列 | 表格降序时把比较结果整体取反，在比较函数里放文件夹优先会随降序翻到后面；顺序交给表格排，Shift 范围选择才和显示顺序一致 | `apps/web/src/files/file-table.ts` |
+| 名称排序 | `compareNames`：连续 ASCII 数字按数值比较，字母用 `toLowerCase` 后比较，其余按 UTF-16 码元；比较相同时再按原文码元比较 | 不用 `localeCompare` 和 `Intl.Collator`，结果不随界面语言和浏览器区域变化 | `apps/web/src/files/compare-names.ts` |
+| Shift 范围选择 | 复选框把原生事件传给 `toggleRowSelected`，它按 `{ target: { checked }, shiftKey }` 的形状调用表格的 `getToggleSelectedHandler` | 表格的处理函数从 `event.target.checked` 读新状态；Base UI 的复选框不是原生 input | `apps/web/src/files/file-table.ts`、`apps/web/src/components/Checkbox.tsx` |
+| 全选框的半选状态 | 只在没有全部选中时才把 `getIsSomeRowsSelected()` 当作半选 | Table 9 的 `getIsSomeRowsSelected()` 在全部选中时也为 true | `apps/web/src/files/FileList.tsx` |
+| 虚拟滚动 | 滚动容器是 `AppShell` 的内容区；行容器上方到滚动容器顶部的距离作 `scrollMargin`，用 `ResizeObserver` 观察滚动容器和行容器的各层祖先后重新计算；只渲染的行上下用内边距撑出全部高度 | 列标题、`..` 和搜索提示在行容器上方，高度会随宽度和内容变化 | `apps/web/src/files/use-virtual-rows.ts`、`apps/web/src/layout/scroll-container-context.ts` |
+| 网格的虚拟滚动 | 按行虚拟化；各行用 `grid-template-columns: subgrid` 共用外层网格的列，列数从外层计算后的 `gridTemplateColumns` 数出 | 列数由 CSS 的 `auto-fill` 按宽度决定，JS 不重复写列宽 | `apps/web/src/files/FileGrid.tsx`、`apps/web/src/files/FileGrid.module.css` |
+| 右键菜单的目标 | 浏览页在 `pointerdown`、`touchstart` 和 `contextmenu` 的捕获阶段从事件目标找最近的 `data-row-id`，记下后按它生成菜单；按在空白处时菜单只有全选和刷新 | Base UI 的 `ContextMenu` 包住整个视图，不告诉调用方按在哪一行 | `apps/web/src/pages/BrowsePage.tsx` |
 | 输入框的焦点和校验失败 | 输入框不画描边，聚焦时在凹陷阴影外叠 `--shadow-focus-glow`；校验失败（`TextField` 的 `isInvalid`）时换成 `--shadow-sunken-invalid`：两道内阴影用 `color-mix()` 混入红色，另加一圈从四边向内渐淡的强调色。`<input>` 用两级选择器 `.input:focus-visible` 去掉全局焦点环 | `base.css` 在组件样式之后加载，同优先级的全局 `:focus-visible` 会盖过组件里的 `outline: none` | `apps/web/src/components/TextField.module.css`、`apps/web/src/styles/theme.css` |
