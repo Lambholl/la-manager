@@ -14,7 +14,6 @@ export const ja: Messages = {
   roots: 'ルートフォルダー',
   publicRoot: '公開',
   trash: 'ゴミ箱',
-  settings: '設定',
   breadcrumbs: '現在の場所',
 
   upload: 'アップロード',
@@ -91,9 +90,7 @@ export const ja: Messages = {
   loginFieldsRequired: 'ユーザー名とパスワードを入力してください',
   browsePublicFiles: '公開ファイルを見る',
   language: '表示言語',
-  account: 'アカウント',
   loggedInAs: (username) => `${username} としてログイン中`,
-  notLoggedIn: 'ログインしていません。公開ファイルのみ閲覧できます。',
   pageNotFound: 'ページが見つかりません',
   backToHome: 'ホームに戻る',
 

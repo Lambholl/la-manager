@@ -4,7 +4,7 @@ import { useLocation } from 'wouter'
 import { AppShell } from '../layout/AppShell.tsx'
 import { Sidebar } from '../layout/Sidebar.tsx'
 import type { SidebarPage } from '../layout/Sidebar.tsx'
-import { SETTINGS_PATH, getBrowsePath, getLoginPath } from '../routes.ts'
+import { getBrowsePath } from '../routes.ts'
 import { useSession } from '../session/session-context.ts'
 
 /** MainLayout 的参数。 */
@@ -13,12 +13,13 @@ export interface MainLayoutProps {
   page: SidebarPage | null
   /** page 为 files 时高亮的根目录。 */
   currentRoot?: string | null
+  /** 内容区上方的标题行；不传时没有标题行。 */
   header?: ReactNode
   overlay?: ReactNode
   children: ReactNode
 }
 
-/** 带侧栏的应用页面：侧栏列出当前身份能浏览的根目录，访客另有登录入口。 */
+/** 带顶栏和侧栏的应用页面，侧栏列出当前身份能浏览的根目录。 */
 export function MainLayout({
   page,
   currentRoot = null,
@@ -26,14 +27,9 @@ export function MainLayout({
   overlay,
   children,
 }: MainLayoutProps): ReactElement {
-  const { session, roots } = useSession()
+  const { roots } = useSession()
   const [, navigate] = useLocation()
   const [isNavigationOpen, setIsNavigationOpen] = useState(false)
-
-  function navigateFromSidebar(path: string): void {
-    setIsNavigationOpen(false)
-    navigate(path)
-  }
 
   return (
     <AppShell
@@ -46,18 +42,10 @@ export function MainLayout({
           roots={roots}
           page={page ?? 'files'}
           currentRoot={page === 'files' ? currentRoot : null}
-          canOpenTrash={false}
-          onSelectRoot={(rootName) => navigateFromSidebar(getBrowsePath(rootName))}
-          onSelectPage={(target) => {
-            if (target === 'settings') {
-              navigateFromSidebar(SETTINGS_PATH)
-            }
+          onSelectRoot={(rootName) => {
+            setIsNavigationOpen(false)
+            navigate(getBrowsePath(rootName))
           }}
-          onLogIn={
-            session.identity === 'visitor'
-              ? () => navigateFromSidebar(getLoginPath(location.pathname + location.search))
-              : undefined
-          }
         />
       }
     >

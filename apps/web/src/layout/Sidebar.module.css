@@ -3,30 +3,8 @@
   flex-direction: column;
   gap: 1.5rem;
   height: 100%;
-  padding: 1.25rem 1rem;
+  padding: 0.5rem 1rem 1.25rem;
   overflow-y: auto;
-}
-
-.brand {
-  display: flex;
-  align-items: center;
-  gap: 0.625rem;
-  padding: 0 0.5rem;
-  font-size: 1.125rem;
-  font-weight: 700;
-}
-
-.logo {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 2.25rem;
-  height: 2.25rem;
-  border-radius: var(--radius-md);
-  background: var(--color-accent);
-  color: var(--color-on-accent);
-  box-shadow: var(--shadow-raised-sm);
-  font-size: 1.25rem;
 }
 
 .section {

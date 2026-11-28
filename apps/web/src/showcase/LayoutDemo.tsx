@@ -190,8 +190,8 @@ export function LayoutDemo({ folderState }: LayoutDemoProps): ReactElement {
             setSegments([])
             setIsNavigationOpen(false)
           }}
-          onSelectPage={(next) => {
-            setPage(next)
+          onOpenTrash={() => {
+            setPage('trash')
             setIsNavigationOpen(false)
           }}
         />

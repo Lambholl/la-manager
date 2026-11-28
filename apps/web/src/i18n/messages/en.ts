@@ -14,7 +14,6 @@ export const en: Messages = {
   roots: 'Roots',
   publicRoot: 'Public',
   trash: 'Trash',
-  settings: 'Settings',
   breadcrumbs: 'Location',
 
   upload: 'Upload',
@@ -91,9 +90,7 @@ export const en: Messages = {
   loginFieldsRequired: 'Enter your username and password',
   browsePublicFiles: 'Browse public files',
   language: 'Language',
-  account: 'Account',
   loggedInAs: (username) => `Logged in as ${username}`,
-  notLoggedIn: 'Not logged in. Only public files are available.',
   pageNotFound: 'Page not found',
   backToHome: 'Back to home',
 

@@ -45,6 +45,19 @@
   color: var(--color-text-disabled);
 }
 
+.item[data-checked] {
+  color: var(--color-accent-text);
+}
+
+.label {
+  flex: 1;
+}
+
+.indicator {
+  display: flex;
+  margin-left: 0.5rem;
+}
+
 .danger,
 .danger[data-highlighted] {
   color: var(--color-danger);

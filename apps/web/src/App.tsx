@@ -12,13 +12,11 @@ import { translateContext } from './i18n/translate-context.ts'
 import { BrowsePage } from './pages/BrowsePage.tsx'
 import { LoginPage } from './pages/LoginPage.tsx'
 import { NotFoundPage } from './pages/NotFoundPage.tsx'
-import { SettingsPage } from './pages/SettingsPage.tsx'
 import { preferencesContext } from './preferences/preferences-context.ts'
 import type { Preferences } from './preferences/preferences-context.ts'
 import {
   BROWSE_PREFIX,
   LOGIN_PATH,
-  SETTINGS_PATH,
   getBrowsePath,
   getLoginPath,
   getNextPath,
@@ -48,8 +46,9 @@ function AppRoutes(): ReactElement {
   if (session.identity === 'visitor' && !session.hasPublicRoot && pathname !== LOGIN_PATH) {
     return <Redirect to={getLoginPath(pathname + search)} replace />
   }
+  // 配置至少有一个根目录，管理员总有根目录；访客走到这里时一定有公开根目录。
   const firstRoot = roots[0]
-  const homePath = firstRoot === undefined ? SETTINGS_PATH : getBrowsePath(firstRoot.name)
+  const homePath = firstRoot === undefined ? LOGIN_PATH : getBrowsePath(firstRoot.name)
   const browseTarget = parseBrowsePath(pathname)
   const nextPath = getNextPath(search)
   // Switch 在路由之间复用同一个组件实例，Redirect 只在挂载时跳转一次；以目标地址作 key，换目标时重新挂载。
@@ -61,9 +60,6 @@ function AppRoutes(): ReactElement {
         ) : (
           <LoginPage />
         )}
-      </Route>
-      <Route path={SETTINGS_PATH}>
-        <SettingsPage />
       </Route>
       <Route path={`${BROWSE_PREFIX}*`}>
         {browseTarget === null ? <NotFoundPage /> : <BrowsePage target={browseTarget} />}
@@ -78,7 +74,7 @@ function AppRoutes(): ReactElement {
   )
 }
 
-/** 应用的根组件：提供界面语言、主题和会话，按地址显示登录、浏览和设置等页面。 */
+/** 应用的根组件：提供界面语言、主题和会话，按地址显示登录和浏览等页面。 */
 export function App({ client, initialLocale, initialTheme }: AppProps): ReactElement {
   const [locale, setLocale] = useState(initialLocale)
   const [theme, setTheme] = useState(initialTheme)

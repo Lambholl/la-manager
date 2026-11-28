@@ -12,7 +12,6 @@ export const zh = {
   roots: '根目录',
   publicRoot: '公开',
   trash: '回收站',
-  settings: '设置',
   breadcrumbs: '当前位置',
 
   upload: '上传',
@@ -88,9 +87,7 @@ export const zh = {
   loginFieldsRequired: '请输入用户名和密码',
   browsePublicFiles: '浏览公开的文件',
   language: '界面语言',
-  account: '账户',
   loggedInAs: (username: string): string => `已作为 ${username} 登录`,
-  notLoggedIn: '未登录，只能浏览公开的文件。',
   pageNotFound: '页面不存在',
   backToHome: '返回首页',
 

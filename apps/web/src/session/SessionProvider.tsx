@@ -12,6 +12,7 @@ import type { ApiClient } from '../api/api-client.ts'
 import { getErrorMessage } from '../api/error-message.ts'
 import { StatusPanel } from '../components/StatusPanel.tsx'
 import { useTranslate } from '../i18n/translate-context.ts'
+import { AppFrame } from '../layout/AppFrame.tsx'
 import { getLoginPath } from '../routes.ts'
 import { sessionContext } from './session-context.ts'
 import type { SessionContextValue } from './session-context.ts'
@@ -51,7 +52,7 @@ async function loadRoots(
 }
 
 /**
- * 读取当前身份和能浏览的根目录，通过 sessionContext 提供给子组件；读取时显示加载提示，失败时可重试。
+ * 读取当前身份和能浏览的根目录，通过 sessionContext 提供给子组件；读取时在顶栏下显示加载提示，失败时可重试。
  * 管理员的请求被拒绝时重新读取会话；会话已失效（过期或密码已修改）时转到登录页。
  */
 export function SessionProvider({ client, children }: SessionProviderProps): ReactElement {
@@ -111,24 +112,28 @@ export function SessionProvider({ client, children }: SessionProviderProps): Rea
 
   if (state.status === 'loading') {
     return (
-      <div className={styles.screen}>
-        <StatusPanel status="loading" />
-      </div>
+      <AppFrame>
+        <div className={styles.screen}>
+          <StatusPanel status="loading" />
+        </div>
+      </AppFrame>
     )
   }
   if (value === null) {
     return (
-      <div className={styles.screen}>
-        <StatusPanel
-          status="error"
-          title={t('appLoadFailed')}
-          detail={state.status === 'error' ? getErrorMessage(t, state.error) : ''}
-          onRetry={() => {
-            setState({ status: 'loading' })
-            setLoadCount((count) => count + 1)
-          }}
-        />
-      </div>
+      <AppFrame>
+        <div className={styles.screen}>
+          <StatusPanel
+            status="error"
+            title={t('appLoadFailed')}
+            detail={state.status === 'error' ? getErrorMessage(t, state.error) : ''}
+            onRetry={() => {
+              setState({ status: 'loading' })
+              setLoadCount((count) => count + 1)
+            }}
+          />
+        </div>
+      </AppFrame>
     )
   }
   return <sessionContext.Provider value={value}>{children}</sessionContext.Provider>

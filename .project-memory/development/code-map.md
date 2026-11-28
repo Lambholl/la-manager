@@ -30,16 +30,16 @@ tags: [代码地图]
 | `apps/server/scripts/build.mjs` | 用 esbuild 把后端打成 `apps/server/out/la-manager.mjs` | 无 |
 | `apps/web/src/main.tsx` | 前端入口：读取保存的界面语言和主题并应用到页面，创建接口客户端并挂载 `App` | 无 |
 | `apps/web/src/App.tsx` | 根组件：提供界面语言、主题和会话；按地址分派页面（wouter） | 没有公开根目录的访客除登录页外都转到登录页 |
-| `apps/web/src/routes.ts` | 页面地址：`/login`、`/settings`、`/browse/<根目录>/<路径>`，以及登录后回到的 `next` 参数 | 浏览页地址逐段编码、逐段解码；`next` 只接受本站以 `/` 开头的路径 |
+| `apps/web/src/routes.ts` | 页面地址：`/login`、`/browse/<根目录>/<路径>`，以及登录后回到的 `next` 参数 | 浏览页地址逐段编码、逐段解码；`next` 只接受本站以 `/` 开头的路径 |
 | `apps/web/src/api/` | 接口客户端（`api-client.ts`：写请求带 CSRF token，失败抛 `ApiError`）和错误码到文案的映射（`error-message.ts`） | 每个错误码都要有文案，类型检查保证 |
-| `apps/web/src/session/` | 读取当前身份和能浏览的根目录，提供登录、退出登录；会话失效时转到登录页 | 读取完成前不渲染页面 |
+| `apps/web/src/session/` | 读取当前身份和能浏览的根目录，提供登录、退出登录；会话失效时转到登录页 | 读取完成前只显示顶栏和加载提示 |
 | `apps/web/src/preferences/` | 界面语言和主题的当前选择及修改函数 | 修改时保存到浏览器本地 |
-| `apps/web/src/pages/` | 页面：登录、浏览、设置、页面不存在；`MainLayout` 是带侧栏的页面框架 | 页面发请求，`files/` 等组件只接收数据和回调 |
+| `apps/web/src/pages/` | 页面：登录、浏览、页面不存在；`MainLayout` 是带顶栏和侧栏的页面框架 | 页面发请求，`files/` 等组件只接收数据和回调 |
 | `apps/web/src/i18n/` | 语言包、翻译函数（`translate.ts`）、取翻译函数的 `useTranslate`（`translate-context.ts`）和界面语言的保存（`locale-preference.ts`） | `messages/zh.ts` 是基准，`ja.ts`、`en.ts` 以 `Messages` 类型声明；带参数的文案写成函数 |
 | `apps/web/src/styles/` | 主题变量（`theme.css`）和全局基础样式（`base.css`） | 颜色、阴影、圆角只在 `theme.css` 定义，每个颜色用 `light-dark()` 同时给出亮色和暗色的值 |
 | `apps/web/src/theme/` | 主题选择（跟随系统、亮色、暗色）的读取、保存和应用 | 无 |
-| `apps/web/src/components/` | 基础组件：按钮、输入框、复选框、分段选择、菜单、对话框、进度条、提示、加载中和加载失败的状态面板（`StatusPanel`）；交互由 Base UI 提供 | 只依赖主题变量和文案键，不含业务逻辑 |
-| `apps/web/src/layout/` | 整体布局（`AppShell`，含浮在内容区底部的 `overlay`，内容区的滚动容器经 `scrollContainerContext` 提供）、侧栏、面包屑 | 窄屏（48rem 以下）侧栏收进抽屉 |
+| `apps/web/src/components/` | 基础组件：按钮、输入框、复选框、分段选择、菜单（操作菜单和单选菜单 `ChoiceMenu`）、对话框、进度条、提示、加载中和加载失败的状态面板（`StatusPanel`）；交互由 Base UI 提供 | 只依赖主题变量和文案键，不含业务逻辑 |
+| `apps/web/src/layout/` | 顶栏（`TopBar`：应用名、界面语言和主题菜单、账户菜单 `AccountMenu`）和顶栏下的页面框架（`AppFrame`）、整体布局（`AppShell`，含浮在内容区底部的 `overlay`，内容区的滚动容器经 `scrollContainerContext` 提供）、侧栏、面包屑 | 所有页面都经 `AppFrame` 显示顶栏，包括登录页和会话读取前后的加载、失败页面；窄屏（48rem 以下）侧栏收进抽屉，打开抽屉的按钮在顶栏 |
 | `apps/web/src/files/` | 列表和网格共用的表格（`file-table.ts`：排序、选中、以路径标识每一行）、名称比较（`compare-names.ts`）、虚拟滚动（`use-virtual-rows.ts`）、列表和网格视图（含 `..` 和空列表提示）、搜索框、文件图标、选中条（`SelectionBar`）、同名冲突对话框 | 只接收数据和回调，不发请求 |
 | `apps/web/src/transfers/` | 上传队列面板 | 只接收数据和回调，不发请求 |
 | `apps/web/src/format.ts` | 文件大小和时间的显示格式 | 不随界面语言变化 |

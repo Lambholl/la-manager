@@ -5,19 +5,16 @@ import { Link } from 'wouter'
 import { getErrorMessage } from '../api/error-message.ts'
 import { Button } from '../components/Button.tsx'
 import { Checkbox } from '../components/Checkbox.tsx'
-import { SegmentedControl } from '../components/SegmentedControl.tsx'
 import { TextField } from '../components/TextField.tsx'
-import { LOCALES, LOCALE_NAMES } from '../i18n/translate.ts'
 import { useTranslate } from '../i18n/translate-context.ts'
-import { usePreferences } from '../preferences/preferences-context.ts'
+import { AppFrame } from '../layout/AppFrame.tsx'
 import { useSession } from '../session/session-context.ts'
 import styles from './LoginPage.module.css'
 
-/** 显示登录表单和界面语言选择；有公开根目录时另有浏览公开文件的链接。 */
+/** 显示顶栏和登录表单；有公开根目录时另有浏览公开文件的链接。 */
 export function LoginPage(): ReactElement {
   const t = useTranslate()
   const { session, logIn } = useSession()
-  const { locale, setLocale } = usePreferences()
   const [username, setUsername] = useState('')
   const [password, setPassword] = useState('')
   const [isPersistent, setIsPersistent] = useState(false)
@@ -68,71 +65,65 @@ export function LoginPage(): ReactElement {
   }
 
   return (
-    <div className={styles.page}>
-      <div className={styles.corner}>
-        <SegmentedControl
-          label={t('language')}
-          value={locale}
-          options={LOCALES.map((option) => ({ value: option, label: LOCALE_NAMES[option] }))}
-          onValueChange={setLocale}
-        />
+    <AppFrame>
+      <div className={styles.page}>
+        <form className={styles.card} noValidate onSubmit={handleSubmit}>
+          <h1 className={styles.brand}>
+            <span className={styles.logo} aria-hidden>
+              λ
+            </span>
+            manager
+          </h1>
+          <TextField
+            label={t('username')}
+            name="username"
+            autoComplete="username"
+            autoCapitalize="none"
+            spellCheck={false}
+            required
+            ref={usernameRef}
+            isInvalid={isUsernameInvalid}
+            aria-describedby={isUsernameInvalid ? errorId : undefined}
+            value={username}
+            onChange={handleUsernameChange}
+          />
+          <TextField
+            label={t('password')}
+            name="password"
+            type="password"
+            autoComplete="current-password"
+            required
+            ref={passwordRef}
+            isInvalid={isPasswordInvalid}
+            aria-describedby={isPasswordInvalid ? errorId : undefined}
+            value={password}
+            onChange={handlePasswordChange}
+          />
+          <label className={styles.remember}>
+            <Checkbox checked={isPersistent} onCheckedChange={setIsPersistent} />
+            {t('keepLoggedIn')}
+          </label>
+          {errorMessage === null ? null : (
+            <p id={errorId} className={styles.error} role="alert">
+              {errorMessage}
+            </p>
+          )}
+          <Button
+            type="submit"
+            variant="primary"
+            icon={<LogIn size={16} aria-hidden />}
+            disabled={isSubmitting}
+          >
+            {t('logIn')}
+          </Button>
+          {session.identity === 'visitor' && session.hasPublicRoot ? (
+            <Link href="/" className={styles.publicLink}>
+              <FolderOpen size={16} aria-hidden />
+              {t('browsePublicFiles')}
+            </Link>
+          ) : null}
+        </form>
       </div>
-      <form className={styles.card} noValidate onSubmit={handleSubmit}>
-        <h1 className={styles.brand}>
-          <span className={styles.logo} aria-hidden>
-            λ
-          </span>
-          manager
-        </h1>
-        <TextField
-          label={t('username')}
-          name="username"
-          autoComplete="username"
-          autoCapitalize="none"
-          spellCheck={false}
-          required
-          ref={usernameRef}
-          isInvalid={isUsernameInvalid}
-          aria-describedby={isUsernameInvalid ? errorId : undefined}
-          value={username}
-          onChange={handleUsernameChange}
-        />
-        <TextField
-          label={t('password')}
-          name="password"
-          type="password"
-          autoComplete="current-password"
-          required
-          ref={passwordRef}
-          isInvalid={isPasswordInvalid}
-          aria-describedby={isPasswordInvalid ? errorId : undefined}
-          value={password}
-          onChange={handlePasswordChange}
-        />
-        <label className={styles.remember}>
-          <Checkbox checked={isPersistent} onCheckedChange={setIsPersistent} />
-          {t('keepLoggedIn')}
-        </label>
-        {errorMessage === null ? null : (
-          <p id={errorId} className={styles.error} role="alert">
-            {errorMessage}
-          </p>
-        )}
-        <Button
-          type="submit"
-          variant="primary"
-          icon={<LogIn size={16} aria-hidden />}
-          disabled={isSubmitting}
-        >
-          {t('logIn')}
-        </Button>
-        {session.identity === 'visitor' && session.hasPublicRoot ? (
-          <Link href="/" className={styles.publicLink}>
-            <FolderOpen size={16} aria-hidden />
-            {t('browsePublicFiles')}
-          </Link>
-        ) : null}
-      </form>
-    </div>
+    </AppFrame>
   )
 }

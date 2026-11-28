@@ -1,0 +1,63 @@
+.bar {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.75rem 1.5rem;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  margin-right: auto;
+  font-size: 1.125rem;
+  font-weight: 700;
+}
+
+.logo {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: var(--radius-md);
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+  box-shadow: var(--shadow-raised-sm);
+  font-size: 1.25rem;
+}
+
+.actions {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.username {
+  max-width: 12rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* 窄屏放不下文字，账户和登录按钮只留图标，和旁边的图标按钮一样是正圆。 */
+@media (max-width: 48rem) {
+  .bar {
+    gap: 0.5rem;
+    padding: 0.5rem 1rem;
+  }
+
+  .actions {
+    gap: 0.5rem;
+  }
+
+  .compact {
+    width: 2.5rem;
+    padding: 0;
+    border-radius: var(--radius-full);
+  }
+
+  .compactText {
+    display: none;
+  }
+}

@@ -3,15 +3,8 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 1.5rem;
   min-height: 100%;
   padding: 1.5rem 1rem;
-}
-
-.corner {
-  display: flex;
-  justify-content: flex-end;
-  width: min(24rem, 100%);
 }
 
 .card {
