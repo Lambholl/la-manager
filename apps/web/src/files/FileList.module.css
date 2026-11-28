@@ -87,26 +87,24 @@
   flex-direction: row-reverse;
 }
 
-/* 名称按钮占满剩余宽度，下载按钮跟在后面。 */
+/* 下载按钮浮在名称列右端，不占名称的宽度。 */
 .nameCell {
-  display: flex;
-  align-items: center;
-  gap: 0.25rem;
+  position: relative;
 }
 
-/* 弹性项默认不窄于内容，长文件名会把这一行撑宽；允许名称按钮缩小，名字按省略号截断。 */
-.nameCell > .name {
-  min-width: 0;
-}
-
-/* 鼠标悬停或键盘聚焦到这一行时才显示下载按钮，平时不占视线；触屏没有悬停，用长按菜单下载。 */
+/* 鼠标悬停或键盘聚焦到这一行时才显示下载按钮，盖住名称的末尾；触屏没有悬停，用长按菜单下载。 */
 .download {
+  position: absolute;
+  top: 50%;
+  right: 0.25rem;
   opacity: 0;
+  transform: translateY(-50%);
   transition: opacity 120ms ease;
 }
 
+/* 键盘聚焦用 :focus-visible 判断：点名称打开预览、关闭后焦点会回到名称按钮，用 :focus-within 时按钮会一直显示。 */
 .rows .row:hover .download,
-.rows .row:focus-within .download {
+.rows .row:has(:focus-visible) .download {
   opacity: 1;
 }
 

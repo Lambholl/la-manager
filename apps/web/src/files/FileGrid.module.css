@@ -120,8 +120,9 @@
 }
 
 /* 鼠标悬停、键盘聚焦或已选中时才显示复选框；触屏没有悬停，一直显示。 */
+/* 键盘聚焦用 :focus-visible 判断：点名称打开预览、关闭后焦点会回到名称按钮，用 :focus-within 时按钮会一直显示。 */
 .tile:hover .check,
-.tile:focus-within .check,
+.tile:has(:focus-visible) .check,
 .tile[data-selected] .check {
   opacity: 1;
 }
@@ -149,7 +150,7 @@
 }
 
 .tile:hover .download,
-.tile:focus-within .download {
+.tile:has(:focus-visible) .download {
   opacity: 1;
 }
 
