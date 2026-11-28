@@ -33,10 +33,10 @@ accepted
 
 ## 决定
 
-1. 后端用 esbuild 打成单个文件，再用 `@yao-pkg/pkg` 打成内嵌 Node 的 linux-x64 可执行文件。内嵌 Node 的主版本选打包时上游仍在维护的 LTS，当前为 Node 24：`@yao-pkg/pkg-fetch` 3.6.8 提供 v24.22.3 的 linux-x64 基础二进制，已验证能下载并运行。`@types/node` 跟随该主版本。
+1. 后端用 esbuild 打成单个文件，再用 `@yao-pkg/pkg` 打成内嵌 Node 的 linux-x64 可执行文件。内嵌 Node 的主版本选打包时上游仍在维护的 LTS，当前为 Node 24：`@yao-pkg/pkg-fetch` 3.6.8 提供 v24.22.3 的 linux-x64 基础二进制，已验证能下载并运行。以源码形式打包（`--no-bytecode`）：编成 V8 字节码的产物在 v24.22.3 上启动时就因生成错误堆栈而崩溃，源码本来公开，不需要字节码保护。`@types/node` 跟随该主版本。
 2. deb 包用 `dpkg-deb` 直接构建，包名 `la-manager`，只打 amd64。安装布局见[架构总览](../architecture/overview.md#安装布局)。
 3. `/etc/la-manager/config.toml` 登记为 conffile，升级不覆盖修改过的配置。
-4. 维护脚本：`postinst` 创建系统用户 `la-manager`、生成初始配置、启用并启动服务；`prerm` 停止服务；`postrm purge` 删除配置、数据目录和系统用户。
+4. 维护脚本：`postinst` 创建系统用户 `la-manager`，配置文件不存在时把 `config.example.toml` 装成初始配置，创建默认根目录 `/srv/files`，启用服务但不启动，最后提示用 `la-manager passwd` 设置密码、按需改根目录后再启动服务；`prerm` 停止服务；`postrm purge` 删除配置、数据目录和系统用户。
 5. systemd 单元以 `la-manager` 用户运行，开启 `NoNewPrivileges`、`ProtectSystem=strict`、`PrivateTmp`，可写路径通过 `ReadWritePaths` 登记，部署方用 drop-in 增加根目录。
 6. 发布：在 `master` 的提交上打 `vX.Y.Z` tag，GitHub Actions 在 `ubuntu-22.04` 上构建并创建草稿 Release，产物命名 `la-manager-<版本>-linux-amd64.deb`。
 

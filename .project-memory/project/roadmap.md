@@ -26,4 +26,4 @@ tags: [路线图]
 
 | 优先级 | 事项 | 依赖 | 状态 |
 | --- | --- | --- | --- |
-| 1 | M-004 打包与发布：拆分[工作包](../development/work-packages.md)，待维护者确认 | 无 | active |
+| 1 | M-004 打包与发布：按[工作包](../development/work-packages.md) WP-018 至 WP-019 的顺序做 | 无 | active |

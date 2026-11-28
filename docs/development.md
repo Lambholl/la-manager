@@ -29,7 +29,7 @@ pnpm dev
 pnpm dev:passwd
 ```
 
-改密码后重启 `pnpm dev`，新密码才生效。配置文件各键的含义见 `config.example.toml`。
+改密码后重启 `pnpm dev`，新密码才生效。全部配置键和默认值见 `config.example.toml`。
 
 运行过 `pnpm build` 后，后端也在 `http://127.0.0.1:8080` 提供构建好的前端页面，可以检查直接打开或刷新页面地址的情况。前端文件只在后端启动时检查，构建后要重启 `pnpm dev`。
 
@@ -59,3 +59,5 @@ pnpm dev:seed
 
 - `apps/server/out/la-manager.mjs`：后端和全部依赖打成的单个文件，用 `LA_MANAGER_CONFIG=<配置文件> node apps/server/out/la-manager.mjs` 运行。前端文件默认从 `/usr/lib/la-manager/web/` 读取，用环境变量 `LA_MANAGER_WEB_DIR` 指定别的目录；目录里没有 `index.html` 时只提供接口和文件链接
 - `apps/web/dist/`：前端静态文件
+
+`pnpm build:executable` 在 `la-manager.mjs` 之外生成 `apps/server/out/la-manager`：内嵌 Node 24 的 linux-x64 可执行文件，不需要系统 Node，运行方式和环境变量同上。首次打包时从 GitHub 下载约 75 MB 的 Node 基础二进制，缓存在 `~/.pkg-cache/`。
