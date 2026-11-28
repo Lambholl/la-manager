@@ -17,6 +17,11 @@ export const en: Messages = {
   breadcrumbs: 'Location',
 
   upload: 'Upload',
+  uploadFiles: 'Upload files',
+  uploadFolder: 'Upload folder',
+  newOrUpload: 'New or upload',
+  dropToUpload: 'Drop to upload to this folder',
+  uploadReadFailed: 'Cannot read the dropped files',
   newFolder: 'New folder',
   newFile: 'New file',
   download: 'Download',
@@ -54,6 +59,17 @@ export const en: Messages = {
   copyLink: 'Copy link',
   delete: 'Delete',
   linkCopied: 'Link copied',
+  linksCopied: (count) => (count === 1 ? 'Link copied' : `${count} links copied`),
+  copyFailed: 'Cannot copy automatically. The links are selected; copy them manually.',
+  downloadLinks: 'Create download links',
+  downloadLinksTitle: (count) => (count === 1 ? '1 download link' : `${count} download links`),
+  downloadLinksPublic:
+    'One per line, ready for a download manager such as aria2. These are direct links to a public root and do not expire.',
+  downloadLinksPrivate:
+    'One per line, ready for a download manager such as aria2; no login is needed. They stop working when they expire, when the password changes, or when all download links are revoked.',
+  downloadLinksTruncated: 'Too many files. Links were created for the first part only.',
+  copyAll: 'Copy all',
+  noDownloadableFiles: 'No files to download',
 
   parentFolder: 'Parent folder',
   folderEmpty: 'This folder is empty',
@@ -66,6 +82,7 @@ export const en: Messages = {
   conflictRename: 'Keep both',
   conflictApplyToRemaining: (count) =>
     count === 1 ? 'Do this for the other conflict' : `Do this for the other ${count} conflicts`,
+  conflictApplyToAll: 'Do this for the other conflicts',
 
   newItem: 'New',
   cut: 'Cut',
@@ -131,6 +148,10 @@ export const en: Messages = {
   uploadCanceled: 'Canceled',
   cancelUpload: (name) => `Cancel uploading “${name}”`,
   cancelAllUploads: 'Cancel all',
+  uploadSkipped: 'Skipped',
+  uploadFailedReason: (message) => `Failed: ${message}`,
+  expandUploadPanel: 'Expand upload list',
+  collapseUploadPanel: 'Collapse upload list',
 
   theme: 'Theme',
   themeSystem: 'System',
@@ -140,6 +161,12 @@ export const en: Messages = {
   logIn: 'Log in',
   logOut: 'Log out',
   logOutFailed: 'Cannot log out',
+  revokeDownloadLinks: 'Revoke all download links',
+  revokeDownloadLinksTitle: 'Revoke all download links?',
+  revokeDownloadLinksDescription:
+    'All download links already issued for private roots will stop working. Direct links to public roots are not affected.',
+  downloadLinksRevoked: 'All download links revoked',
+  revokeDownloadLinksFailed: 'Cannot revoke download links',
   username: 'Username',
   password: 'Password',
   keepLoggedIn: 'Keep me logged in',

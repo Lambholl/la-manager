@@ -49,6 +49,7 @@ tags: [实现]
 | Base UI 组件当作 `render` 元素 | `Button`、`IconButton` 把其余属性和 `ref` 传给 `<button>`，可以放进 Base UI 的 `render`（如 `Menu.Trigger render={<IconButton />}`）；`IconButton` 自己再套一层 `Tooltip.Trigger` | Base UI 通过 `render` 把交互属性合并到元素上 | `apps/web/src/components/` |
 | 列表的粘性列标题 | 粘性定位放在列标题的 `rowgroup` 上；`AppShell` 内容区顶部没有内边距 | 粘性元素只在父元素范围内停住，滚动容器顶部的内边距会让滚动的行从列标题上方露出 | `apps/web/src/files/FileList.module.css`、`apps/web/src/layout/AppShell.module.css` |
 | 选中条浮在内容区上 | 选中条经 `AppShell` 的 `overlay` 绝对定位在滚动容器外，内容区同时加大底部内边距 | 放进内容区的文档流会在勾选时把列表整体下推；底部内边距让滚到底时最后几行不被盖住，加在末尾不移动可见内容 | `apps/web/src/layout/AppShell.tsx`、`apps/web/src/layout/AppShell.module.css`、`apps/web/src/files/SelectionBar.tsx` |
+| 选中条在窄处只留图标 | `AppShell` 的 `overlay` 设了 `container-type: inline-size`，选中条用容器查询在浮层宽度不足 34rem 时把带文字的按钮变成圆形图标按钮，整条保持一行；文字只在视觉上隐藏 | 换行后“更多操作”按钮单独落到第二行；断点按日文文案的宽度取，跟视口宽度无关 | `apps/web/src/files/SelectionBar.module.css`、`apps/web/src/layout/AppShell.module.css` |
 | 浏览页地址的解码 | 浏览页从未解码的 `location.pathname`（wouter 的 `usePathname`）逐段 `decodeURIComponent`，不用 wouter 的路由参数 | wouter 匹配前对整个路径做 `decodeURI`，名称里的 `%25` 会先变成 `%`，再逐段解码就错了 | `apps/web/src/routes.ts`、`apps/web/src/App.tsx` |
 | 路由里的跳转 | `Redirect` 以目标地址作 `key` | wouter 的 `Switch` 在路由之间复用同一个组件实例，`Redirect` 只在挂载时跳转一次，不加 `key` 时从登录页转到 `/` 后不再转到根目录 | `apps/web/src/App.tsx` |
 | 会话失效的发现 | 管理员身份的请求得到 401 或 404 时重新读取会话，变成访客才转到登录页 | 会话失效后后端按访客处理：写操作返回 401，私有根目录返回 404；只看 401 发现不了浏览时的失效 | `apps/web/src/api/api-client.ts`、`apps/web/src/session/SessionProvider.tsx` |
@@ -65,3 +66,9 @@ tags: [实现]
 | 右键菜单的操作对象 | 右键的条目已选中且选中了多项时，改名以外的操作对全部选中的条目，否则只对这一项 | 和桌面文件管理器一致 | `apps/web/src/pages/BrowsePage.tsx` |
 | 改名时选中扩展名之前的部分 | `NameDialog` 经 `Dialog` 的 `initialFocus` 函数先设选区再返回输入框 | 浏览器以脚本聚焦输入框时保留已有选区；在 `focus` 事件里设选区会被覆盖 | `apps/web/src/files/NameDialog.tsx`、`apps/web/src/components/Dialog.tsx` |
 | 删除和回收站 | 回收站开启时删除不确认，直接移入回收站，提示里有打开回收站的按钮；彻底删除、回收站关闭时先确认；返回 `CROSS_DEVICE` 的条目另外确认后彻底删除 | 移入回收站可以还原，彻底删除不能 | `apps/web/src/pages/use-file-operations.tsx` |
+| 上传进度 | `ApiClient.requestBinary` 用 `XMLHttpRequest` 发送上传的每块内容，块内也能报告进度 | `fetch` 不报告请求体的发送进度 | `apps/web/src/api/api-client.ts` |
+| 上传队列 | 队列在 `main.tsx` 创建，经 `UploadProvider` 提供，切换页面时上传继续，还有未完成的上传时关闭页面前由浏览器确认；同时上传 `MAX_PARALLEL_UPLOADS` 个文件；同名在开始上传时以 `fail` 发现，询问一次只问一个，同一批里选了“其余也这样处理”后不再询问；后端返回 `UPLOAD_BUSY` 时等 `UPLOAD_BUSY_RETRY_MS` 后重发 | 上传文件夹时子文件夹里的同名只有开始上传时才知道，不能像移动、复制那样先列出目标文件夹 | `apps/web/src/uploads/upload-queue.ts` |
+| 上传文件夹 | 文件选择框带 `webkitdirectory`，文件名取 `webkitRelativePath`；拖入时用 `webkitGetAsEntry` 逐级读出，`readEntries` 要反复调用到返回空数组。只上传文件，空文件夹不会新建 | 浏览器只给出文件；拖放的条目只能在 `drop` 事件处理函数里同步取出 | `apps/web/src/uploads/upload-sources.ts` |
+| 逐级新建文件夹的并发 | `ensureDirectories` 新建某一级时遇到已存在就继续，那里如果是文件，下一级或调用方解析目标时得到 `NOT_A_DIRECTORY` | 同时开始上传到同一个新文件夹的多个文件会争着新建同一级，检查和新建之间可能被另一个请求抢先 | `apps/server/src/files/directories.ts` |
+| 复制链接 | 管理员经 `POST /api/download-links` 取链接（公开根目录得到直链，私有根目录得到签名链接），访客用当前地址拼直链；写不进剪贴板时在下载链接对话框里显示，选中后手动复制 | 剪贴板接口只在 HTTPS 或本机地址打开时存在，通过局域网 HTTP 地址打开时没有 | `apps/web/src/pages/use-download-actions.tsx`、`apps/web/src/copy-text.ts` |
+| 浮层阴影 | `--shadow-popup` 和 `--shadow-modal` 只投暗色阴影，另加一道内侧亮边；凸起控件仍用亮暗两面的阴影 | 向外的亮面阴影盖在别的内容或遮罩上，显成一圈发白的光晕 | `apps/web/src/styles/theme.css` |

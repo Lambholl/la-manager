@@ -7,6 +7,7 @@ const DEV_API_TARGET = process.env['LA_MANAGER_DEV_API'] ?? 'http://127.0.0.1:80
 export default defineConfig({
   plugins: [react()],
   server: {
-    proxy: { '^/(api|f|dl)/': DEV_API_TARGET },
+    // 不用字符串简写：简写会把 Host 头改成后端地址，后端按 Host 拼出的下载链接就指向了后端，而不是开发服务器。
+    proxy: { '^/(api|f|dl)/': { target: DEV_API_TARGET } },
   },
 })

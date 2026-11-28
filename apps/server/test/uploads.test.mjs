@@ -151,6 +151,17 @@ describe('上传', () => {
     assert.equal((await put(send, id, 12, '')).statusCode, 404)
   })
 
+  test('同时开始上传到同一个还不存在的子文件夹时，不会误报同名', async () => {
+    const send = await loginAs(await buildApp())
+    const responses = await Promise.all(
+      ['a.txt', 'b.txt', 'c.txt'].map((name) => start(send, { name: `new/sub/${name}`, size: 1 })),
+    )
+    assert.deepEqual(
+      responses.map((response) => response.statusCode),
+      [201, 201, 201],
+    )
+  })
+
   test('空文件在发送一次空内容后放到目标位置', async () => {
     const send = await loginAs(await buildApp())
     const id = await startId(send, { name: 'empty.txt', size: 0 })

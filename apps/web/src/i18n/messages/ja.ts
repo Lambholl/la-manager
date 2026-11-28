@@ -17,6 +17,11 @@ export const ja: Messages = {
   breadcrumbs: '現在の場所',
 
   upload: 'アップロード',
+  uploadFiles: 'ファイルをアップロード',
+  uploadFolder: 'フォルダーをアップロード',
+  newOrUpload: '新規作成またはアップロード',
+  dropToUpload: 'ドロップしてこのフォルダーにアップロード',
+  uploadReadFailed: 'ドロップされたファイルを読み込めません',
   newFolder: '新しいフォルダー',
   newFile: '新しいファイル',
   download: 'ダウンロード',
@@ -55,6 +60,17 @@ export const ja: Messages = {
   copyLink: 'リンクをコピー',
   delete: '削除',
   linkCopied: 'リンクをコピーしました',
+  linksCopied: (count) => `${count} 件のリンクをコピーしました`,
+  copyFailed: '自動でコピーできません。リンクを選択したので手動でコピーしてください',
+  downloadLinks: 'ダウンロードリンクを作成',
+  downloadLinksTitle: (count) => `ダウンロードリンク ${count} 件`,
+  downloadLinksPublic:
+    '1 行に 1 件です。aria2 などのダウンローダーに渡せます。公開ルートの直リンクで、期限はありません。',
+  downloadLinksPrivate:
+    '1 行に 1 件です。aria2 などのダウンローダーに渡せ、ログインは不要です。期限切れ、パスワード変更、またはすべてのリンクの無効化で使えなくなります。',
+  downloadLinksTruncated: 'ファイルが多すぎるため、先頭の一部だけリンクを作成しました。',
+  copyAll: 'すべてコピー',
+  noDownloadableFiles: 'ダウンロードできるファイルがありません',
 
   parentFolder: '上のフォルダー',
   folderEmpty: 'このフォルダーは空です',
@@ -66,6 +82,7 @@ export const ja: Messages = {
   conflictSkip: 'スキップ',
   conflictRename: '両方を残す',
   conflictApplyToRemaining: (count) => `残りの ${count} 件にも同じ操作を適用`,
+  conflictApplyToAll: '残りの同名項目にも同じ操作を適用',
 
   newItem: '新規作成',
   cut: '切り取り',
@@ -121,6 +138,10 @@ export const ja: Messages = {
   uploadCanceled: 'キャンセル済み',
   cancelUpload: (name) => `「${name}」のアップロードをキャンセル`,
   cancelAllUploads: 'すべてキャンセル',
+  uploadSkipped: 'スキップ済み',
+  uploadFailedReason: (message) => `失敗：${message}`,
+  expandUploadPanel: 'アップロード一覧を開く',
+  collapseUploadPanel: 'アップロード一覧を閉じる',
 
   theme: 'テーマ',
   themeSystem: 'システムに合わせる',
@@ -130,6 +151,12 @@ export const ja: Messages = {
   logIn: 'ログイン',
   logOut: 'ログアウト',
   logOutFailed: 'ログアウトできません',
+  revokeDownloadLinks: 'すべてのダウンロードリンクを無効化',
+  revokeDownloadLinksTitle: 'すべてのダウンロードリンクを無効にしますか？',
+  revokeDownloadLinksDescription:
+    '発行済みの非公開ルートのダウンロードリンクはすべて使えなくなります。公開ルートの直リンクには影響しません。',
+  downloadLinksRevoked: 'すべてのダウンロードリンクを無効にしました',
+  revokeDownloadLinksFailed: 'ダウンロードリンクを無効にできません',
   username: 'ユーザー名',
   password: 'パスワード',
   keepLoggedIn: 'ログインしたままにする',

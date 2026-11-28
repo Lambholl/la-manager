@@ -50,6 +50,8 @@
   z-index: 2;
   display: flex;
   justify-content: center;
+  /* 浮层里的条按这里的宽度调整布局，如选中条在窄处只留按钮图标。 */
+  container-type: inline-size;
   pointer-events: none;
 }
 

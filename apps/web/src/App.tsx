@@ -31,11 +31,15 @@ import { SessionProvider } from './session/SessionProvider.tsx'
 import { useSession } from './session/session-context.ts'
 import { applyThemePreference, saveThemePreference } from './theme/theme-preference.ts'
 import type { ThemePreference } from './theme/theme-preference.ts'
+import type { UploadQueue } from './uploads/upload-queue.ts'
+import { UploadProvider } from './uploads/UploadProvider.tsx'
 
 /** App 的参数。 */
 export interface AppProps {
   /** 整个应用共用的接口客户端。 */
   client: ApiClient
+  /** 整个应用共用的上传队列，使用 client 发送请求。 */
+  uploadQueue: UploadQueue
   /** 打开页面时的界面语言，已写到 `<html lang>`。 */
   initialLocale: Locale
   /** 打开页面时的主题选择，已应用到页面。 */
@@ -86,8 +90,8 @@ function AppRoutes(): ReactElement {
   )
 }
 
-/** 应用的根组件：提供界面语言、主题、会话和剪贴板，按地址显示登录、浏览和回收站等页面。 */
-export function App({ client, initialLocale, initialTheme }: AppProps): ReactElement {
+/** 应用的根组件：提供界面语言、主题、会话、剪贴板和上传队列，按地址显示登录、浏览和回收站等页面。 */
+export function App({ client, uploadQueue, initialLocale, initialTheme }: AppProps): ReactElement {
   const [locale, setLocale] = useState(initialLocale)
   const [theme, setTheme] = useState(initialTheme)
   const [clipboard, setClipboard] = useState<FileClipboard | null>(null)
@@ -120,7 +124,9 @@ export function App({ client, initialLocale, initialTheme }: AppProps): ReactEle
         <Toast.Provider>
           <SessionProvider client={client}>
             <clipboardContext.Provider value={clipboardValue}>
-              <AppRoutes />
+              <UploadProvider queue={uploadQueue}>
+                <AppRoutes />
+              </UploadProvider>
             </clipboardContext.Provider>
           </SessionProvider>
           <Toaster />

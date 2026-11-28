@@ -21,6 +21,18 @@ export class ApiError extends Error {
   }
 }
 
+/** 二进制请求的参数。 */
+export interface BinaryRequestOptions {
+  /** 查询参数。 */
+  query?: Readonly<Record<string, string>> | undefined
+  body: Blob
+  /** 请求体的 Content-Type。 */
+  contentType: string
+  /** 发送请求体的过程中以已发送的字节数多次调用。 */
+  onProgress?: ((sentBytes: number) => void) | undefined
+  signal?: AbortSignal | undefined
+}
+
 /** 请求的可选参数。 */
 export interface RequestOptions {
   /** 查询参数；数组值写成同名的多个参数。 */
@@ -80,6 +92,59 @@ export class ApiClient {
     await this.#send(method, path, options)
   }
 
+  /**
+   * 发送二进制请求体，按 schema 校验并返回响应体。
+   *
+   * @throws ApiError 没有收到响应、响应状态不是 2xx，或响应体不符合 schema。
+   * @throws DOMException options.signal 中止时以 AbortError 拒绝。
+   */
+  requestBinary<T>(
+    method: string,
+    path: string,
+    schema: z.ZodType<T>,
+    options: BinaryRequestOptions,
+  ): Promise<T> {
+    const { signal } = options
+    return new Promise((resolve, reject) => {
+      if (signal?.aborted === true) {
+        reject(new DOMException('The request was aborted.', 'AbortError'))
+        return
+      }
+      // fetch 不报告请求体的发送进度，所以用 XMLHttpRequest。
+      const request = new XMLHttpRequest()
+      request.open(method, buildUrl(path, options.query))
+      request.setRequestHeader('content-type', options.contentType)
+      if (this.#csrfToken !== null && !SAFE_METHODS.has(method)) {
+        request.setRequestHeader(CSRF_HEADER, this.#csrfToken)
+      }
+      const { onProgress } = options
+      if (onProgress !== undefined) {
+        request.upload.addEventListener('progress', (event) => onProgress(event.loaded))
+      }
+      const abort = (): void => request.abort()
+      signal?.addEventListener('abort', abort, { once: true })
+      request.addEventListener('loadend', () => signal?.removeEventListener('abort', abort))
+      request.addEventListener('abort', () =>
+        reject(new DOMException('The request was aborted.', 'AbortError')),
+      )
+      request.addEventListener('error', () => reject(new ApiError(null, null)))
+      request.addEventListener('load', () => {
+        const body = parseJson(request.responseText)
+        if (request.status < 200 || request.status >= 300) {
+          reject(this.#createError(request.status, body))
+          return
+        }
+        const parsed = schema.safeParse(body)
+        if (parsed.success) {
+          resolve(parsed.data)
+        } else {
+          reject(new ApiError(request.status, null))
+        }
+      })
+      request.send(options.body)
+    })
+  }
+
   async #send(method: string, path: string, options: RequestOptions): Promise<Response> {
     const headers = new Headers()
     if (options.body !== undefined) {
@@ -105,14 +170,27 @@ export class ApiClient {
     if (response.ok) {
       return response
     }
-    const parsed = errorResponseSchema.safeParse(await response.json().catch(() => undefined))
+    throw this.#createError(response.status, await response.json().catch(() => undefined))
+  }
+
+  #createError(status: number, body: unknown): ApiError {
+    const parsed = errorResponseSchema.safeParse(body)
     const error = parsed.success
-      ? new ApiError(response.status, parsed.data.code, parsed.data.retryAfterSeconds)
-      : new ApiError(response.status, null)
+      ? new ApiError(status, parsed.data.code, parsed.data.retryAfterSeconds)
+      : new ApiError(status, null)
     if ((error.code === 'UNAUTHORIZED' || error.code === 'NOT_FOUND') && this.#csrfToken !== null) {
       this.#accessDeniedListener?.()
     }
-    throw error
+    return error
+  }
+}
+
+function parseJson(text: string): unknown {
+  try {
+    return JSON.parse(text)
+  } catch {
+    // 不是 JSON 的响应体（如代理返回的错误页）按格式不对处理。
+    return undefined
   }
 }
 

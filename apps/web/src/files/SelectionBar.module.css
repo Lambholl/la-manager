@@ -1,8 +1,7 @@
 .bar {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  gap: 0.5rem 0.75rem;
+  gap: 0.75rem;
   max-width: 100%;
   padding: 0.5rem 0.75rem 0.5rem 0.5rem;
   border-radius: var(--radius-lg);
@@ -25,4 +24,26 @@
   margin-right: 0.25rem;
   font-weight: 500;
   white-space: nowrap;
+}
+
+/*
+ * 浮层的可用宽度放不下按钮文字时，带文字的按钮只留图标、变成圆形，整条保持一行。
+ * 断点按最长的日文文案（两个按钮都显示、选中数为三位数）取整。
+ * 文字只在视觉上隐藏，仍是按钮的无障碍名称。容器是 AppShell 的 overlay。
+ */
+@container (max-width: 34rem) {
+  .labeled {
+    width: 2rem;
+    padding: 0;
+    border-radius: var(--radius-full);
+  }
+
+  .buttonText {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
 }

@@ -14,8 +14,11 @@ export interface ConflictDialogProps {
   open: boolean
   /** 同名条目的名称。 */
   name: string
-  /** 这一项之后还有多少个同名条目等待处理；大于 0 时显示“其余也这样处理”的复选框。 */
-  remainingCount: number
+  /**
+   * 这一项之后还有多少个同名条目等待处理；大于 0 时显示“其余也这样处理”的复选框。
+   * 为 null 表示还有其他条目等待处理，但不知道其中有多少同名，复选框的文字不带数量。
+   */
+  remainingCount: number | null
   /** 对话框的说明。默认说目标文件夹里已有同名条目。 */
   description?: string | undefined
   /** 为 false 时“跳过”按钮换成“取消”，选它同样以 skip 触发。默认 true。 */
@@ -63,10 +66,12 @@ export function ConflictDialog({
         </>
       }
     >
-      {remainingCount > 0 ? (
+      {remainingCount === null || remainingCount > 0 ? (
         <label className={styles.applyToRemaining}>
           <Checkbox checked={isAppliedToRemaining} onCheckedChange={setIsAppliedToRemaining} />
-          {t('conflictApplyToRemaining', remainingCount)}
+          {remainingCount === null
+            ? t('conflictApplyToAll')
+            : t('conflictApplyToRemaining', remainingCount)}
         </label>
       ) : null}
     </Dialog>

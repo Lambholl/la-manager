@@ -40,18 +40,24 @@ export function SelectionBar({
         {t('selectedCount', selectedCount)}
       </span>
       {onDownload === undefined ? null : (
-        <Button size="small" icon={<Download size={16} aria-hidden />} onClick={onDownload}>
-          {t('downloadArchive')}
+        <Button
+          className={styles.labeled}
+          size="small"
+          icon={<Download size={16} aria-hidden />}
+          onClick={onDownload}
+        >
+          <span className={styles.buttonText}>{t('downloadArchive')}</span>
         </Button>
       )}
       {onDelete === undefined ? null : (
         <Button
+          className={styles.labeled}
           size="small"
           variant="danger"
           icon={<Trash size={16} aria-hidden />}
           onClick={onDelete}
         >
-          {t('delete')}
+          <span className={styles.buttonText}>{t('delete')}</span>
         </Button>
       )}
       {moreEntries === undefined ? null : (

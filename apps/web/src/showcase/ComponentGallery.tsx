@@ -70,6 +70,7 @@ export function ComponentGallery(): ReactElement {
   const [view, setView] = useState<'list' | 'grid'>('list')
   const [isConflictOpen, setIsConflictOpen] = useState(false)
   const [uploads, setUploads] = useState<readonly UploadItem[]>(SAMPLE_UPLOADS)
+  const [isUploadPanelCollapsed, setIsUploadPanelCollapsed] = useState(false)
   const entryMenu = createEntryMenu(t, (label) => toastManager.add({ title: label }))
 
   function cancelUploads(ids: ReadonlySet<string>): void {
@@ -188,8 +189,11 @@ export function ComponentGallery(): ReactElement {
         <Section title="UploadPanel">
           <UploadPanel
             items={uploads}
+            isCollapsed={isUploadPanelCollapsed}
+            onCollapsedChange={setIsUploadPanelCollapsed}
             onCancel={(id) => cancelUploads(new Set([id]))}
             onCancelAll={() => cancelUploads(new Set(uploads.map((item) => item.id)))}
+            onClose={() => setUploads(SAMPLE_UPLOADS)}
           />
         </Section>
 

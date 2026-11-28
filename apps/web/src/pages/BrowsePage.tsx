@@ -6,6 +6,7 @@ import {
   searchResponseSchema,
 } from '@la-manager/shared'
 import type { RowSelectionState } from '@tanstack/react-table'
+import { Toast } from '@base-ui/react/toast'
 import {
   ArrowDown,
   ArrowDownUp,
@@ -14,13 +15,19 @@ import {
   ClipboardPaste,
   Copy,
   CopyPlus,
+  Download,
+  FileArchive,
   FilePlus,
+  FileUp,
   FolderInput,
   FolderOpen,
   FolderPlus,
   FolderSearch,
+  FolderUp,
   LayoutGrid,
+  Link,
   List,
+  ListOrdered,
   Pencil,
   Plus,
   RefreshCw,
@@ -30,8 +37,8 @@ import {
   Trash,
   Trash2,
 } from 'lucide-react'
-import { useEffect, useState } from 'react'
-import type { ReactElement, SyntheticEvent } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import type { ChangeEvent, DragEvent, ReactElement, SyntheticEvent } from 'react'
 import { useLocation } from 'wouter'
 import { useSearch } from 'wouter/use-browser-location'
 import type { ApiClient } from '../api/api-client.ts'
@@ -58,8 +65,11 @@ import { Breadcrumbs } from '../layout/Breadcrumbs.tsx'
 import { TRASH_PATH, getBrowsePath, getSearchQuery } from '../routes.ts'
 import type { BrowseTarget } from '../routes.ts'
 import { useSession } from '../session/session-context.ts'
+import { useUploadQueue } from '../uploads/upload-context.ts'
+import { getInputSources, readDroppedSources } from '../uploads/upload-sources.ts'
 import styles from './BrowsePage.module.css'
 import { MainLayout } from './MainLayout.tsx'
+import { useDownloadActions } from './use-download-actions.tsx'
 import { useFileOperations } from './use-file-operations.tsx'
 import type { OperationTarget } from './use-file-operations.tsx'
 
@@ -91,6 +101,14 @@ const SORT_LABELS: Readonly<Record<SortKey, MessageKey>> = {
 
 function splitPath(path: string): string[] {
   return path === '' ? [] : path.split('/')
+}
+
+function getParentPath(path: string): string {
+  return splitPath(path).slice(0, -1).join('/')
+}
+
+function isFileDrag(event: DragEvent): boolean {
+  return event.dataTransfer.types.includes('Files')
 }
 
 async function loadListing(
@@ -137,6 +155,18 @@ export function BrowsePage({ target }: BrowsePageProps): ReactElement {
   const canWrite =
     root !== undefined &&
     canAccessRoot(session.identity, 'write', root.isPublic, session.permissionSettings)
+  const canArchive =
+    root !== undefined &&
+    canAccessRoot(session.identity, 'archive', root.isPublic, session.permissionSettings)
+  const canCreateLinks =
+    root !== undefined &&
+    canAccessRoot(
+      session.identity,
+      'createDownloadLinks',
+      root.isPublic,
+      session.permissionSettings,
+    )
+  const isRootPublic = root?.isPublic ?? false
   // 访客的会话没有这个字段；访客不能写入，也就用不到它。
   const isTrashEnabled = session.identity === 'admin' && session.isTrashEnabled
   const folder: EntryLocation = { root: rootName, path }
@@ -150,6 +180,16 @@ export function BrowsePage({ target }: BrowsePageProps): ReactElement {
   const [viewMode, setViewMode] = useState<'list' | 'grid'>('list')
   // 右键或长按的条目，在按下时记下，菜单按它生成；按在空白处时为 null。
   const [menuTargetId, setMenuTargetId] = useState<string | null>(null)
+  const toastManager = Toast.useToastManager()
+  const uploadQueue = useUploadQueue()
+  const downloads = useDownloadActions()
+  // 存成 state：菜单项在渲染时生成，渲染期间不能读 ref。
+  const [fileInput, setFileInput] = useState<HTMLInputElement | null>(null)
+  const [folderInput, setFolderInput] = useState<HTMLInputElement | null>(null)
+  const canUpload = canWrite && query === ''
+  const [isDropTarget, setIsDropTarget] = useState(false)
+  // 拖动经过子元素时 dragenter 和 dragleave 成对触发，计数归零才是真正离开了放置区域。
+  const dragDepthRef = useRef(0)
 
   useEffect(() => {
     const controller = new AbortController()
@@ -163,6 +203,22 @@ export function BrowsePage({ target }: BrowsePageProps): ReactElement {
     )
     return () => controller.abort()
   }, [client, rootName, path, query, requestKey])
+
+  // 上传到当前文件夹或它的上级（上传文件夹时会新建子文件夹）的一批文件结束后，重新读取列表。
+  useEffect(
+    () =>
+      uploadQueue.subscribeBatchFinished((uploadFolder) => {
+        if (
+          uploadFolder.root === rootName &&
+          (uploadFolder.path === '' ||
+            path === uploadFolder.path ||
+            path.startsWith(`${uploadFolder.path}/`))
+        ) {
+          setReloadCount((count) => count + 1)
+        }
+      }),
+    [uploadQueue, rootName, path],
+  )
 
   const current = result?.key === requestKey ? result : null
   const table = useFileTable({
@@ -206,6 +262,132 @@ export function BrowsePage({ target }: BrowsePageProps): ReactElement {
   // 右键选中的条目之一时，操作对全部选中的条目；否则只对右键的这一项。
   function getTargets(row: FileRow): OperationTarget[] {
     return row.getIsSelected() && selectedCount > 1 ? selectedRows.map(toTarget) : [toTarget(row)]
+  }
+
+  function handleInputChange(event: ChangeEvent<HTMLInputElement>): void {
+    const input = event.currentTarget
+    if (input.files !== null) {
+      uploadQueue.enqueue(folder, getInputSources(input.files))
+    }
+    // 清空后再次选同一批文件也会触发 change。
+    input.value = ''
+  }
+
+  function handleDragEnter(event: DragEvent): void {
+    if (!canUpload || !isFileDrag(event)) {
+      return
+    }
+    event.preventDefault()
+    dragDepthRef.current += 1
+    setIsDropTarget(true)
+  }
+
+  function handleDragOver(event: DragEvent): void {
+    if (canUpload && isFileDrag(event)) {
+      // 不阻止默认行为时浏览器不触发 drop，而是直接打开拖进来的文件。
+      event.preventDefault()
+      event.dataTransfer.dropEffect = 'copy'
+    }
+  }
+
+  function handleDragLeave(event: DragEvent): void {
+    if (!canUpload || !isFileDrag(event)) {
+      return
+    }
+    dragDepthRef.current -= 1
+    if (dragDepthRef.current === 0) {
+      setIsDropTarget(false)
+    }
+  }
+
+  function handleDrop(event: DragEvent): void {
+    if (!canUpload || !isFileDrag(event)) {
+      return
+    }
+    event.preventDefault()
+    dragDepthRef.current = 0
+    setIsDropTarget(false)
+    const uploadFolder = folder
+    readDroppedSources(event.dataTransfer).then(
+      (sources) => uploadQueue.enqueue(uploadFolder, sources),
+      () => toastManager.add({ title: t('uploadReadFailed'), type: 'error' }),
+    )
+  }
+
+  // 打包下载要求条目在同一个文件夹里；只选了一个文件夹时打包这个文件夹本身，zip 以它命名。
+  function getArchiveSource(
+    targets: readonly OperationTarget[],
+  ): { folder: EntryLocation; names?: string[] } | null {
+    const [first] = targets
+    if (first === undefined) {
+      return null
+    }
+    if (targets.length === 1 && first.kind === 'directory') {
+      return { folder: { root: rootName, path: first.path } }
+    }
+    const parentPath = getParentPath(first.path)
+    if (targets.some((target) => getParentPath(target.path) !== parentPath)) {
+      return null
+    }
+    return {
+      folder: { root: rootName, path: parentPath },
+      names: targets.map((target) => target.name),
+    }
+  }
+
+  function getDownloadEntries(targets: readonly OperationTarget[]): MenuEntry[] {
+    const [onlyTarget] = targets
+    if (targets.length === 1 && onlyTarget !== undefined && onlyTarget.kind !== 'directory') {
+      if (onlyTarget.kind !== 'file') {
+        return []
+      }
+      return [
+        {
+          kind: 'item',
+          key: 'download',
+          label: t('download'),
+          icon: Download,
+          onSelect: () => downloads.downloadFile(onlyTarget),
+        },
+        {
+          kind: 'item',
+          key: 'copyLink',
+          label: t('copyLink'),
+          icon: Link,
+          onSelect: () => downloads.copyLink(onlyTarget, isRootPublic),
+        },
+      ]
+    }
+    const archiveSource = canArchive ? getArchiveSource(targets) : null
+    return [
+      ...(archiveSource === null
+        ? []
+        : [
+            {
+              kind: 'item' as const,
+              key: 'downloadArchive',
+              label: t('downloadArchive'),
+              icon: FileArchive,
+              onSelect: () => downloads.downloadArchive(archiveSource.folder, archiveSource.names),
+            },
+          ]),
+      ...(canCreateLinks
+        ? [
+            {
+              kind: 'item' as const,
+              key: 'downloadLinks',
+              label: t('downloadLinks'),
+              icon: ListOrdered,
+              onSelect: () =>
+                downloads.showDownloadLinks(
+                  rootName,
+                  targets.map((target) => target.path),
+                  isRootPublic,
+                ),
+            },
+          ]
+        : []),
+    ]
   }
 
   function putInClipboard(mode: 'cut' | 'copy', targets: readonly OperationTarget[]): void {
@@ -310,6 +492,21 @@ export function BrowsePage({ target }: BrowsePageProps): ReactElement {
         icon: FilePlus,
         onSelect: () => operations.startCreate(folder, 'file'),
       },
+      { kind: 'separator', key: 'separator-upload' },
+      {
+        kind: 'item',
+        key: 'uploadFiles',
+        label: t('uploadFiles'),
+        icon: FileUp,
+        onSelect: () => fileInput?.click(),
+      },
+      {
+        kind: 'item',
+        key: 'uploadFolder',
+        label: t('uploadFolder'),
+        icon: FolderUp,
+        onSelect: () => folderInput?.click(),
+      },
     ]
   }
 
@@ -352,6 +549,7 @@ export function BrowsePage({ target }: BrowsePageProps): ReactElement {
     }
     const item = row.original
     const isSelected = row.getIsSelected()
+    const downloadEntries = getDownloadEntries(getTargets(row))
     return [
       {
         kind: 'item',
@@ -371,6 +569,9 @@ export function BrowsePage({ target }: BrowsePageProps): ReactElement {
               onSelect: () => navigate(getBrowsePath(rootName, splitPath(item.path).slice(0, -1))),
             },
           ]),
+      ...(downloadEntries.length === 0
+        ? []
+        : [{ kind: 'separator' as const, key: 'separator-download' }, ...downloadEntries]),
       { kind: 'separator', key: 'separator-select' },
       {
         kind: 'item',
@@ -393,18 +594,23 @@ export function BrowsePage({ target }: BrowsePageProps): ReactElement {
   function renderOverlay(): ReactElement | null {
     if (selectedCount > 0) {
       const targets = selectedRows.map(toTarget)
+      const downloadEntries = getDownloadEntries(targets)
+      const archiveEntry = downloadEntries.find((entry) => entry.key === 'downloadArchive')
+      const moreEntries = [
+        ...downloadEntries.filter((entry) => entry !== archiveEntry),
+        ...(canWrite
+          ? [
+              ...getWriteEntries(targets),
+              ...getDeleteEntries(targets).filter((entry) => entry.key !== 'delete'),
+            ]
+          : []),
+      ]
       return (
         <SelectionBar
           selectedCount={selectedCount}
+          onDownload={archiveEntry?.kind === 'item' ? archiveEntry.onSelect : undefined}
           onDelete={canWrite ? () => operations.remove(targets, false) : undefined}
-          moreEntries={
-            canWrite
-              ? [
-                  ...getWriteEntries(targets),
-                  ...getDeleteEntries(targets).filter((entry) => entry.key !== 'delete'),
-                ]
-              : undefined
-          }
+          moreEntries={moreEntries.length === 0 ? undefined : moreEntries}
           onClearSelection={clearSelection}
         />
       )
@@ -484,10 +690,10 @@ export function BrowsePage({ target }: BrowsePageProps): ReactElement {
         />
       </div>
       <div className={styles.toolbar}>
-        {canWrite && query === '' ? (
+        {canUpload ? (
           <DropdownMenu
             align="end"
-            trigger={<IconButton icon={<Plus size={18} />} label={t('newItem')} />}
+            trigger={<IconButton icon={<Plus size={18} />} label={t('newOrUpload')} />}
             entries={getCreateEntries()}
           />
         ) : null}
@@ -536,8 +742,46 @@ export function BrowsePage({ target }: BrowsePageProps): ReactElement {
 
   return (
     <MainLayout page="files" currentRoot={rootName} header={header} overlay={renderOverlay()}>
-      {renderContent()}
+      <div
+        className={styles.dropZone}
+        data-drop-target={isDropTarget ? '' : undefined}
+        onDragEnter={handleDragEnter}
+        onDragOver={handleDragOver}
+        onDragLeave={handleDragLeave}
+        onDrop={handleDrop}
+      >
+        {renderContent()}
+        {isDropTarget ? (
+          <div className={styles.dropHint}>
+            <p>{t('dropToUpload')}</p>
+          </div>
+        ) : null}
+      </div>
+      {canUpload ? (
+        <>
+          <input
+            ref={setFileInput}
+            type="file"
+            multiple
+            hidden
+            aria-hidden
+            tabIndex={-1}
+            onChange={handleInputChange}
+          />
+          <input
+            ref={setFolderInput}
+            // React 的类型里没有 webkitdirectory，从展开的对象传入；有这个属性时选择框选的是文件夹。
+            {...{ webkitdirectory: '' }}
+            type="file"
+            hidden
+            aria-hidden
+            tabIndex={-1}
+            onChange={handleInputChange}
+          />
+        </>
+      ) : null}
       {operations.dialogs}
+      {downloads.dialogs}
     </MainLayout>
   )
 }

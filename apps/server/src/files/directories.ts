@@ -1,3 +1,4 @@
+import { SandboxError } from '../sandbox/errors.ts'
 import type { Sandbox } from '../sandbox/sandbox.ts'
 
 /**
@@ -20,7 +21,15 @@ export async function ensureDirectories(
       true,
     )
     if (!(await sandbox.exists(target))) {
-      await sandbox.createDirectory(target)
+      try {
+        await sandbox.createDirectory(target)
+      } catch (error) {
+        // 同时进行的另一个请求可能在检查之后先建好了这一级。那里如果是文件，
+        // 解析下一级或调用方解析其中的目标时会得到 NOT_A_DIRECTORY。
+        if (!(error instanceof SandboxError && error.code === 'ALREADY_EXISTS')) {
+          throw error
+        }
+      }
     }
   }
 }

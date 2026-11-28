@@ -6,6 +6,7 @@ import { loadLocalePreference } from './i18n/locale-preference.ts'
 import './styles/theme.css'
 import './styles/base.css'
 import { applyThemePreference, loadThemePreference } from './theme/theme-preference.ts'
+import { UploadQueue } from './uploads/upload-queue.ts'
 
 const container = document.getElementById('root')
 if (container === null) {
@@ -15,8 +16,14 @@ const locale = loadLocalePreference()
 const theme = loadThemePreference()
 document.documentElement.lang = locale
 applyThemePreference(theme)
+const client = new ApiClient()
 createRoot(container).render(
   <StrictMode>
-    <App client={new ApiClient()} initialLocale={locale} initialTheme={theme} />
+    <App
+      client={client}
+      uploadQueue={new UploadQueue(client)}
+      initialLocale={locale}
+      initialTheme={theme}
+    />
   </StrictMode>,
 )
