@@ -72,6 +72,7 @@ export const configSchema = z.object({
       .default([]),
     publicUrl: z.url().optional(),
     dataDir: absolutePath,
+    allowHttpLogin: z.boolean().default(false),
   }),
   auth: z.object({
     username: z.string().min(1, { message: '不能为空' }),

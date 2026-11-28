@@ -32,8 +32,6 @@ export interface AuthDependencies {
   readonly sessionCodec: SessionCodec
   /** 当前时间（毫秒）。 */
   readonly clock: () => number
-  /** 续期时写回的会话 cookie 是否带 `Secure`。 */
-  readonly isCookieSecure: boolean
 }
 
 /** 从配置取出改变权限矩阵单元格的开关。 */
@@ -44,16 +42,28 @@ export function getPermissionSettings(config: Config): PermissionSettings {
   }
 }
 
-/** 给会话 cookie 设置 Set-Cookie 响应头；“保持登录”的会话带 SESSION_TTL_MS 的过期时间。 */
+/** 会话 cookie 是否带 `Secure`：配置打开 `server.allowHttpLogin` 时不带。 */
+export function isCookieSecure(config: Config): boolean {
+  return !config.server.allowHttpLogin
+}
+
+/**
+ * 给会话 cookie 设置 Set-Cookie 响应头；“保持登录”的会话带 SESSION_TTL_MS 的过期时间，
+ * 是否带 `Secure` 见 isCookieSecure。
+ */
 export function setSessionCookie(
   reply: FastifyReply,
   cookieValue: string,
   session: Session,
-  isSecure: boolean,
+  config: Config,
 ): void {
   reply.header(
     'set-cookie',
-    formatSessionCookie(cookieValue, isSecure, session.isPersistent ? SESSION_TTL_MS : undefined),
+    formatSessionCookie(
+      cookieValue,
+      isCookieSecure(config),
+      session.isPersistent ? SESSION_TTL_MS : undefined,
+    ),
   )
 }
 
@@ -73,7 +83,7 @@ function isCsrfTokenValid(request: FastifyRequest, session: Session): boolean {
  * 未匹配任何路由的请求不检查。必须在注册路由之前调用。
  */
 export function registerAuth(app: FastifyInstance, dependencies: AuthDependencies): void {
-  const { config, sessionCodec, clock, isCookieSecure } = dependencies
+  const { config, sessionCodec, clock } = dependencies
   const clientIpResolver = new ClientIpResolver(config.server.trustedProxies)
   const settings = getPermissionSettings(config)
 
@@ -121,7 +131,7 @@ export function registerAuth(app: FastifyInstance, dependencies: AuthDependencie
     }
     if (session !== null && nowMs - session.issuedAtMs >= SESSION_RENEW_INTERVAL_MS) {
       const renewed = sessionCodec.renew(session, nowMs)
-      setSessionCookie(reply, renewed.cookieValue, renewed.session, isCookieSecure)
+      setSessionCookie(reply, renewed.cookieValue, renewed.session, config)
     }
   })
 }

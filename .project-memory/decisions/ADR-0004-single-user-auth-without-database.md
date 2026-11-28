@@ -35,7 +35,7 @@ accepted
 
 1. 用户名和密码哈希写在配置文件。哈希用 `node:crypto` 的 scrypt，每个密码随机加盐，参数随哈希一起保存。
 2. `la-manager passwd` 子命令读取新密码并改写配置文件：标准输入是终端时不回显、输入两次确认，否则读第一行。只改 `[auth]` 表的 `passwordHash`，保留文件里的注释、权限、属主和属组。重启服务后新密码生效。
-3. 会话用加密并签名的 cookie（`HttpOnly`、`Secure`、`SameSite=Strict`），服务端不保存会话；加密密钥首次启动时生成，存在数据目录（`server.dataDir`，deb 包里为 `/var/lib/la-manager/`）的 `session.key`。`pnpm dev` 启动的开发后端例外，cookie 不带 `Secure`，局域网设备经 HTTP 打开开发服务器时也能登录。
+3. 会话用加密并签名的 cookie（`HttpOnly`、`Secure`、`SameSite=Strict`），服务端不保存会话；加密密钥首次启动时生成，存在数据目录（`server.dataDir`，deb 包里为 `/var/lib/la-manager/`）的 `session.key`。配置打开 `server.allowHttpLogin`（默认关闭）时 cookie 不带 `Secure`，用于没有 HTTPS 的局域网部署和开发服务器；这时密码和 cookie 以明文传输，同一网络里能被截获。
 4. 会话绑定签发时的密码哈希：`passwd` 改写密码并重启服务后，已有会话全部失效。会话在最后一次续期后 30 天失效，使用中每天续期一次；登录时勾选“保持登录”的 cookie 带同样的过期时间，否则浏览器关闭即失效。
 5. 写操作校验 CSRF token：token 随会话签发，登录和查看登录状态时返回，写请求放在 `x-csrf-token` 请求头。
 6. 登录限流在后端实现，在内存中计数：按客户端 IP 对连续失败逐步延长等待时间，另设全局失败上限；限制期内即使密码正确也拒绝。进程重启后计数清零。

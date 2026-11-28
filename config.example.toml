@@ -1,56 +1,38 @@
-# λ-manager 配置文件示例。deb 包安装时据此生成 /etc/la-manager/config.toml。
-# 路径都写绝对路径。
-
-# 全局排除规则，.gitignore 语法，作用于每个根目录，路径相对根目录。
 exclude = [".git/"]
 
-# 根目录内的符号链接指向所有根目录之外时是否允许访问。
 allowSymlinkOutsideRoot = false
 
 [server]
-# 监听地址：unix:/绝对路径、主机:端口 或 [IPv6]:端口。
 listen = "unix:/run/la-manager/la-manager.sock"
-# 反向代理的地址或网段（如 "10.0.0.0/8"）；只有来自这些地址的请求才读取 X-Forwarded-* 头。
-# 监听 Unix socket 时，连接 socket 的进程都视为反向代理。
 trustedProxies = ["127.0.0.1", "::1"]
-# 生成完整链接时使用的地址，如 "https://files.example.com"。不填时由反向代理传来的头拼出。
 # publicUrl = "https://files.example.com"
-# 会话密钥、下载链接签名密钥等运行数据的目录。
 dataDir = "/var/lib/la-manager"
+allowHttpLogin = false
 
 [auth]
 username = "admin"
-# 由 `la-manager passwd` 写入，不要手动填写。为空时无法登录。
 passwordHash = ""
 
 [trash]
 isEnabled = true
 
 [visitor]
-# 访客能否在公开根目录里搜索、打包下载，以及是否允许搜索引擎收录公开页面。
 allowSearch = false
 allowArchive = false
 allowIndexing = false
 
 [downloadLinks]
-# 批量下载链接的有效期，单位小时。
 ttlHours = 24
 
 [editor]
-# 能在网页里编辑的文本文件的大小上限，单位 MiB。更大的文件只能下载。
 maxFileSizeMiB = 5
 
 [upload]
-# 单个上传文件的大小上限，单位 MiB。不写表示不限。
 # maxFileSizeMiB = 10240
-# 上传时每个请求发送的最大字节数，单位 MiB。反向代理限制了请求体大小时（如 nginx 的
-# client_max_body_size），不要超过那个限制。
 chunkSizeMiB = 8
 
 [[roots]]
-# 根目录名出现在网址里，只能包含字母、数字、点、下划线和连字符。
 name = "files"
 path = "/srv/files"
 isPublic = false
-# 只作用于这个根目录的排除规则，.gitignore 语法。
 exclude = []

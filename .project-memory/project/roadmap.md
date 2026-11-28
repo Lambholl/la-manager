@@ -20,11 +20,10 @@ tags: [路线图]
 
 | ID | 里程碑 | 目标 | 计划时间 | 状态 |
 | --- | --- | --- | --- | --- |
-| M-003 | 前端 | Neumorphism 主题、文件列表与操作、预览、编辑器、三种语言（REQ-012、REQ-013 及各功能的界面） | 待维护者决定 | active |
-| M-004 | 打包与发布 | pkg 可执行文件、deb 包、systemd 单元、GitHub Actions 发布工作流（REQ-014） | 待维护者决定 | planned |
+| M-004 | 打包与发布 | pkg 可执行文件、deb 包、systemd 单元、GitHub Actions 发布工作流（REQ-014） | 待维护者决定 | active |
 
 ## 2. 当前计划
 
 | 优先级 | 事项 | 依赖 | 状态 |
 | --- | --- | --- | --- |
-| 1 | M-003 前端，[工作包](../development/work-packages.md)已全部完成（主题、基础组件、布局、应用框架、登录、文件浏览、文件操作、回收站、上传、下载与链接、预览与编辑）；按[测试约定](../standards/testing.md)的界面验收和里程碑收尾待维护者决定 | 无 | active |
+| 1 | M-004 打包与发布：拆分[工作包](../development/work-packages.md)，待维护者确认 | 无 | active |

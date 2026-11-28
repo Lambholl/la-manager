@@ -23,6 +23,8 @@ async function ensureDevConfig() {
     '[server]',
     `listen = "127.0.0.1:${API_PORT}"`,
     `dataDir = ${JSON.stringify(dataDirectory)}`,
+    // 手机等设备经局域网的 HTTP 地址打开开发服务器时也能登录。
+    'allowHttpLogin = true',
     '',
     '[auth]',
     'username = "admin"',
@@ -46,8 +48,6 @@ function start(filter, script = 'dev') {
       // 运行过 pnpm build 后，后端在 API_PORT 上也提供构建好的前端页面。
       LA_MANAGER_WEB_DIR: join(REPO_ROOT, 'apps', 'web', 'dist'),
       LA_MANAGER_DEV_API: `http://127.0.0.1:${API_PORT}`,
-      // 会话 cookie 不带 Secure，手机等设备经局域网的 HTTP 地址打开开发服务器时也能登录。
-      LA_MANAGER_INSECURE_COOKIE: '1',
     },
   })
 }

@@ -1,7 +1,7 @@
 ---
 doc_type: standards-coding
 status: active
-updated: 2026-11-27
+updated: 2026-11-28
 tags: [编码规范]
 ---
 
@@ -40,6 +40,7 @@ tags: [编码规范]
 | 不写行尾分号，保留必要的 ASI 防护分号；单引号；行宽 100；多行末尾加逗号 | `.prettierrc.json` 的设置 | JS、TS |
 | Markdown 不由 Prettier 排版，人工维护；编码和换行由 `scripts/check-text.mjs` 检查 | Prettier 会改写表格和中文换行 | 全部 Markdown |
 | 默认导出只用于框架要求的配置文件 | 框架按默认导出读取配置 | `eslint.config.mjs`、`vite.config.ts` 等 |
+| `config.example.toml` 不写说明性注释，只把没有默认值的可选键注释掉列出 | 部署时据此生成用户的配置文件，键名已说明用途，中文注释不适合放进去 | `config.example.toml` |
 | 文档注释由 `jsdoc/require-jsdoc`（`publicOnly`）检查 | 模块外可见的符号都要有文档注释 | TypeScript |
 
 ### 依赖

@@ -26,10 +26,13 @@ const ROOTS_BASE = await mkdtemp(join(tmpdir(), 'la-manager-auth-'))
 await mkdir(join(ROOTS_BASE, 'public'))
 await mkdir(join(ROOTS_BASE, 'private'))
 
-/** @param {string} passwordHash */
-function parseConfig(passwordHash) {
+/**
+ * @param {string} passwordHash
+ * @param {boolean} [allowHttpLogin]
+ */
+function parseConfig(passwordHash, allowHttpLogin = false) {
   return configSchema.parse({
-    server: { listen: '127.0.0.1:8080', dataDir: join(ROOTS_BASE, 'data') },
+    server: { listen: '127.0.0.1:8080', dataDir: join(ROOTS_BASE, 'data'), allowHttpLogin },
     auth: { username: 'admin', passwordHash },
     roots: [
       { name: 'public', path: join(ROOTS_BASE, 'public'), isPublic: true },
@@ -50,10 +53,10 @@ let authLog = []
 /**
  * 按测试配置创建应用，另注册一个写操作路由和一个按根目录授权的浏览路由。
  *
- * @param {{ passwordHash?: string }} [options]
+ * @param {{ passwordHash?: string, allowHttpLogin?: boolean }} [options]
  */
-function buildApp({ passwordHash = PASSWORD_HASH } = {}) {
-  const config = parseConfig(passwordHash)
+function buildApp({ passwordHash = PASSWORD_HASH, allowHttpLogin = false } = {}) {
+  const config = parseConfig(passwordHash, allowHttpLogin)
   const app = createApp(config, {
     sessionKey: SESSION_KEY,
     downloadLinkKey: SESSION_KEY,
@@ -126,6 +129,18 @@ describe('登录和会话', () => {
     })
     assert.equal(session.json().identity, 'admin')
     assert.equal(session.json().csrfToken, response.json().csrfToken)
+  })
+
+  test('打开 allowHttpLogin 时登录的 cookie 不带 Secure，会话照常可用', async () => {
+    const app = buildApp({ allowHttpLogin: true })
+    const response = await login(app)
+    assert.equal(response.statusCode, 200)
+    assert.doesNotMatch(String(response.headers['set-cookie']), /Secure/)
+    const session = await app.inject({
+      url: '/api/session',
+      headers: { cookie: sessionCookie(response) },
+    })
+    assert.equal(session.json().identity, 'admin')
   })
 
   test('保持登录时 cookie 带过期时间', async () => {

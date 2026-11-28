@@ -40,8 +40,6 @@ export interface AppOptions {
   readonly isRequestLogEnabled?: boolean
   /** 前端构建产物的目录，须含 index.html；不写时只提供接口和文件链接。 */
   readonly webDirectory?: string
-  /** 会话 cookie 是否带 `Secure`；默认带。不带时才能经局域网的 HTTP 地址登录，只用于开发。 */
-  readonly isCookieSecure?: boolean
 }
 
 /** 按配置创建 Fastify 实例并注册认证和路由；监听和关闭由调用方负责。 */
@@ -88,8 +86,7 @@ export function createApp(config: Config, options: AppOptions): FastifyInstance 
       reply.header('x-robots-tag', 'noindex')
     })
   }
-  const isCookieSecure = options.isCookieSecure ?? true
-  registerAuth(app, { config, sessionCodec, clock, isCookieSecure })
+  registerAuth(app, { config, sessionCodec, clock })
   app.get(HEALTH_PATH, { config: { operation: 'session' } }, (): HealthResponse => ({
     status: 'ok',
   }))
@@ -99,7 +96,6 @@ export function createApp(config: Config, options: AppOptions): FastifyInstance 
     loginLimiter: new LoginLimiter(),
     clock,
     writeAuthLog,
-    isCookieSecure,
   })
   registerFileRoutes(app, { config, sandbox: options.sandbox, clock })
   registerFileOperationRoutes(app, { config, sandbox: options.sandbox, clock })
