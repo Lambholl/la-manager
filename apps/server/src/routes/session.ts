@@ -18,6 +18,8 @@ export interface SessionRouteDependencies {
   readonly clock: () => number
   /** 写一行认证日志，格式见 formatLoginFailure。 */
   readonly writeAuthLog: (line: string) => void
+  /** 会话 cookie 是否带 `Secure`。 */
+  readonly isCookieSecure: boolean
 }
 
 /** 登录失败日志的一行，供 fail2ban 等工具按固定格式匹配客户端 IP。 */
@@ -79,7 +81,7 @@ export function registerSessionRoutes(
     }
     loginLimiter.recordSuccess(clientIp)
     const issued = sessionCodec.issue(body.data.isPersistent, clock())
-    setSessionCookie(reply, issued.cookieValue, issued.session)
+    setSessionCookie(reply, issued.cookieValue, issued.session, dependencies.isCookieSecure)
     return describeAdmin(issued.session)
   })
 
@@ -87,7 +89,7 @@ export function registerSessionRoutes(
     SESSION_PATH,
     { config: { operation: 'session' } },
     async (_request, reply: FastifyReply) => {
-      reply.header('set-cookie', formatClearedSessionCookie())
+      reply.header('set-cookie', formatClearedSessionCookie(dependencies.isCookieSecure))
       await reply.code(204).send()
     },
   )

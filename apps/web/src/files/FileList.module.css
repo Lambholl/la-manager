@@ -87,6 +87,35 @@
   flex-direction: row-reverse;
 }
 
+/* 名称按钮占满剩余宽度，下载按钮跟在后面。 */
+.nameCell {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+/* 弹性项默认不窄于内容，长文件名会把这一行撑宽；允许名称按钮缩小，名字按省略号截断。 */
+.nameCell > .name {
+  min-width: 0;
+}
+
+/* 鼠标悬停或键盘聚焦到这一行时才显示下载按钮，平时不占视线；触屏没有悬停，用长按菜单下载。 */
+.download {
+  opacity: 0;
+  transition: opacity 120ms ease;
+}
+
+.rows .row:hover .download,
+.rows .row:focus-within .download {
+  opacity: 1;
+}
+
+@media (hover: none) {
+  .download {
+    display: none;
+  }
+}
+
 .name {
   display: flex;
   align-items: center;

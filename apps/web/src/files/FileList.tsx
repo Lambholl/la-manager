@@ -1,7 +1,8 @@
-import { ArrowDown, ArrowUp, FolderOpen, FolderUp, Link2 } from 'lucide-react'
+import { ArrowDown, ArrowUp, Download, FolderOpen, FolderUp, Link2 } from 'lucide-react'
 import { useRef } from 'react'
 import type { ReactElement } from 'react'
 import { Checkbox } from '../components/Checkbox.tsx'
+import { IconButton } from '../components/IconButton.tsx'
 import { formatDateTime, formatSize } from '../format.ts'
 import type { MessageKey } from '../i18n/translate.ts'
 import { useTranslate } from '../i18n/translate-context.ts'
@@ -17,6 +18,8 @@ export interface FileViewProps {
   table: FileTable
   /** 点击条目名称时触发。 */
   onOpen: (item: FileItem) => void
+  /** 点击文件的下载按钮时触发。下载按钮只在鼠标悬停或键盘聚焦到文件上时显示，触屏不显示。 */
+  onDownload: (item: FileItem) => void
   /** 传入时在最前面显示 `..`，点击时触发；在根目录本身时不传。 */
   onOpenParent?: (() => void) | undefined
   /** 为 true 时在名称下面显示条目所在的文件夹，如搜索结果。默认 false。 */
@@ -48,6 +51,7 @@ const ESTIMATED_ROW_HEIGHT_PX = 44
 export function FileList({
   table,
   onOpen,
+  onDownload,
   onOpenParent,
   isLocationShown = false,
   emptyMessage,
@@ -184,7 +188,7 @@ export function FileList({
                   onCheckedChange={(checked, event) => toggleRowSelected(row, checked, event)}
                 />
               </div>
-              <div role="cell" className={styles.cell}>
+              <div role="cell" className={`${styles.cell} ${styles.nameCell}`}>
                 <button
                   type="button"
                   className={[styles.name, item.kind === 'directory' ? styles.directory : '']
@@ -210,6 +214,15 @@ export function FileList({
                     <Link2 size={14} className={styles.symlink} aria-label={t('symlink')} />
                   ) : null}
                 </button>
+                {item.kind === 'file' ? (
+                  <IconButton
+                    size="small"
+                    className={styles.download}
+                    icon={<Download size={16} />}
+                    label={t('download')}
+                    onClick={() => onDownload(item)}
+                  />
+                ) : null}
               </div>
               <div role="cell" className={`${styles.cell} ${styles.numeric}`}>
                 {size}

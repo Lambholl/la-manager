@@ -138,3 +138,23 @@
   right: 0.625rem;
   color: var(--color-text-muted);
 }
+
+/* 下载按钮和符号链接标记在同一个角上，悬停或键盘聚焦时盖住标记；触屏没有悬停，用长按菜单下载。 */
+.tile .download {
+  position: absolute;
+  top: 0.25rem;
+  right: 0.25rem;
+  opacity: 0;
+  transition: opacity 120ms ease;
+}
+
+.tile:hover .download,
+.tile:focus-within .download {
+  opacity: 1;
+}
+
+@media (hover: none) {
+  .tile .download {
+    display: none;
+  }
+}

@@ -1,5 +1,6 @@
+/* 菜单也会从对话框和全屏预览里打开，层级要高于它们，但低于提示消息。 */
 .positioner {
-  z-index: 20;
+  z-index: 35;
   outline: none;
 }
 

@@ -1,0 +1,151 @@
+.popup {
+  position: fixed;
+  inset: 0;
+  z-index: 31;
+  display: flex;
+  flex-direction: column;
+  background: var(--color-surface);
+  outline: none;
+  transition: opacity 150ms ease;
+}
+
+.popup[data-starting-style],
+.popup[data-ending-style] {
+  opacity: 0;
+}
+
+.header {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 3.5rem;
+  padding: max(0.5rem, env(safe-area-inset-top)) 1rem 0.5rem;
+}
+
+.title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  font-size: 1rem;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.status {
+  flex: none;
+  color: var(--color-text-muted);
+  font-size: 0.8125rem;
+}
+
+.actions {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  padding: 0 1rem max(1rem, env(safe-area-inset-bottom));
+}
+
+.body > * {
+  flex: 1;
+  min-height: 0;
+}
+
+.scroll,
+.editorFrame {
+  border-radius: var(--radius-lg);
+  background: var(--color-surface-sunken);
+  box-shadow: var(--shadow-sunken);
+}
+
+.scroll {
+  overflow: auto;
+  padding: 1.5rem;
+}
+
+.editorFrame {
+  overflow: hidden;
+  padding: 0.25rem 0;
+}
+
+.editorFrame[hidden] {
+  display: none;
+}
+
+.media {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.media :is(img, video) {
+  max-width: 100%;
+  max-height: 100%;
+  border-radius: var(--radius-sm);
+  object-fit: contain;
+}
+
+.media audio {
+  width: min(100%, 32rem);
+}
+
+.notice {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+  padding: 2rem 1rem;
+  color: var(--color-text-muted);
+  text-align: center;
+}
+
+.noticeIcon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 4.5rem;
+  height: 4.5rem;
+  border-radius: var(--radius-full);
+  box-shadow: var(--shadow-sunken);
+}
+
+@media (max-width: 30rem) {
+  .header {
+    gap: 0.5rem;
+    padding-inline: 0.75rem;
+  }
+
+  /* 窄屏顶栏放不下，保存按钮只显示图标，文字留给读屏软件；大小和旁边的 IconButton 一致。 */
+  .save {
+    width: 2.5rem;
+    min-height: 2.5rem;
+    padding: 0;
+    border-radius: var(--radius-full);
+  }
+
+  .saveLabel {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .body {
+    padding-inline: 0.5rem;
+  }
+
+  .scroll {
+    padding: 1rem;
+  }
+}

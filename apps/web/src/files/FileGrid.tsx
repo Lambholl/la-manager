@@ -1,7 +1,8 @@
-import { FolderOpen, FolderUp, Link2 } from 'lucide-react'
+import { Download, FolderOpen, FolderUp, Link2 } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import type { ReactElement, RefObject } from 'react'
 import { Checkbox } from '../components/Checkbox.tsx'
+import { IconButton } from '../components/IconButton.tsx'
 import { formatSize } from '../format.ts'
 import { useTranslate } from '../i18n/translate-context.ts'
 import { getItemLocation, toggleRowSelected } from './file-table.ts'
@@ -39,6 +40,7 @@ function useColumnCount(gridRef: RefObject<HTMLElement | null>): number {
 export function FileGrid({
   table,
   onOpen,
+  onDownload,
   onOpenParent,
   isLocationShown = false,
   emptyMessage,
@@ -108,6 +110,15 @@ export function FileGrid({
         />
         {item.isSymlink ? (
           <Link2 size={14} className={styles.symlink} aria-label={t('symlink')} />
+        ) : null}
+        {item.kind === 'file' ? (
+          <IconButton
+            size="small"
+            className={styles.download}
+            icon={<Download size={16} />}
+            label={t('download')}
+            onClick={() => onDownload(item)}
+          />
         ) : null}
       </div>
     )

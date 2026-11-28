@@ -16,7 +16,10 @@
   font-family: var(--font-mono);
   font-size: 0.8125rem;
   line-height: 1.6;
-  resize: vertical;
+  /* 每行一个链接、不折行，超出宽度的部分截掉；高度随行数增长到 max-height。超出时仍能滚动，只是不显示滚动条，链接靠“全部复制”取用。 */
+  field-sizing: content;
+  scrollbar-width: none;
+  resize: none;
   outline: none;
   transition: box-shadow 150ms ease;
 }

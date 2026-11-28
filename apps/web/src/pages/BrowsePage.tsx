@@ -1,7 +1,6 @@
 import {
   SEARCH_ROUTE,
   canAccessRoot,
-  getDirectLinkPath,
   getRootRoutePath,
   searchResponseSchema,
 } from '@la-manager/shared'
@@ -62,6 +61,7 @@ import { SelectionBar } from '../files/SelectionBar.tsx'
 import type { MessageKey } from '../i18n/translate.ts'
 import { useTranslate } from '../i18n/translate-context.ts'
 import { Breadcrumbs } from '../layout/Breadcrumbs.tsx'
+import { FilePreview } from '../preview/FilePreview.tsx'
 import { TRASH_PATH, getBrowsePath, getSearchQuery } from '../routes.ts'
 import type { BrowseTarget } from '../routes.ts'
 import { useSession } from '../session/session-context.ts'
@@ -166,7 +166,6 @@ export function BrowsePage({ target }: BrowsePageProps): ReactElement {
       root.isPublic,
       session.permissionSettings,
     )
-  const isRootPublic = root?.isPublic ?? false
   // 访客的会话没有这个字段；访客不能写入，也就用不到它。
   const isTrashEnabled = session.identity === 'admin' && session.isTrashEnabled
   const folder: EntryLocation = { root: rootName, path }
@@ -190,6 +189,7 @@ export function BrowsePage({ target }: BrowsePageProps): ReactElement {
   const [isDropTarget, setIsDropTarget] = useState(false)
   // 拖动经过子元素时 dragenter 和 dragleave 成对触发，计数归零才是真正离开了放置区域。
   const dragDepthRef = useRef(0)
+  const [previewFile, setPreviewFile] = useState<OperationTarget | null>(null)
 
   useEffect(() => {
     const controller = new AbortController()
@@ -250,7 +250,7 @@ export function BrowsePage({ target }: BrowsePageProps): ReactElement {
     if (item.kind === 'directory') {
       navigate(getBrowsePath(rootName, splitPath(item.path)))
     } else if (item.kind === 'file') {
-      window.open(getDirectLinkPath(rootName, item.path), '_blank', 'noopener')
+      setPreviewFile({ root: rootName, path: item.path, name: item.name, kind: item.kind })
     }
   }
 
@@ -354,7 +354,7 @@ export function BrowsePage({ target }: BrowsePageProps): ReactElement {
           key: 'copyLink',
           label: t('copyLink'),
           icon: Link,
-          onSelect: () => downloads.copyLink(onlyTarget, isRootPublic),
+          onSelect: () => downloads.copyLink(onlyTarget),
         },
       ]
     }
@@ -382,7 +382,6 @@ export function BrowsePage({ target }: BrowsePageProps): ReactElement {
                 downloads.showDownloadLinks(
                   rootName,
                   targets.map((target) => target.path),
-                  isRootPublic,
                 ),
             },
           ]
@@ -644,6 +643,7 @@ export function BrowsePage({ target }: BrowsePageProps): ReactElement {
     const viewProps = {
       table,
       onOpen: handleOpen,
+      onDownload: (item: FileItem) => downloads.downloadFile({ root: rootName, path: item.path }),
       onOpenParent:
         query !== '' || segments.length === 0
           ? undefined
@@ -782,6 +782,17 @@ export function BrowsePage({ target }: BrowsePageProps): ReactElement {
       ) : null}
       {operations.dialogs}
       {downloads.dialogs}
+      {previewFile === null ? null : (
+        <FilePreview
+          key={`${previewFile.root}/${previewFile.path}`}
+          file={previewFile}
+          name={previewFile.name}
+          canEdit={canWrite}
+          onDownload={() => downloads.downloadFile(previewFile)}
+          onSaved={reload}
+          onClose={() => setPreviewFile(null)}
+        />
+      )}
     </MainLayout>
   )
 }

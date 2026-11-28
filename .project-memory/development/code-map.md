@@ -14,7 +14,7 @@ tags: [代码地图]
 | `apps/shared/src/` | 前后端共用的接口 schema、类型和纯逻辑；入口 `index.ts` | 不导入 Node API 和界面库；ESLint 检查 |
 | `apps/shared/src/auth/permissions.ts` | 权限矩阵和查询函数 | 矩阵的改动须经维护者同意；授权只通过这里的查询函数 |
 | `apps/shared/src/api/` | 接口路径、请求和响应的 zod schema、错误码 | 错误码改动时同步前端文案映射 |
-| `apps/server/src/main.ts` | 后端入口：分派 `passwd` 子命令；读取配置和会话密钥、检查前端目录（环境变量 `LA_MANAGER_WEB_DIR`，默认 `/usr/lib/la-manager/web`）、监听、收到 `SIGINT`/`SIGTERM` 时关闭 | 无 |
+| `apps/server/src/main.ts` | 后端入口：分派 `passwd` 子命令；读取配置和会话密钥、检查前端目录（环境变量 `LA_MANAGER_WEB_DIR`，默认 `/usr/lib/la-manager/web`）、环境变量 `LA_MANAGER_INSECURE_COOKIE=1` 时会话 cookie 不带 `Secure`、监听、收到 `SIGINT`/`SIGTERM` 时关闭 | 无 |
 | `apps/server/src/auth/` | 身份判断、授权和 CSRF 钩子（`auth-hooks.ts`）、会话 cookie、密码哈希、登录限流、客户端 IP、签名下载链接 | 每个路由在 `config.operation` 声明操作；按根目录授权用 `assertRootAccess` |
 | `apps/server/src/routes/` | 各组接口的路由；`file-response.ts` 发送文件内容（条件请求、Range、安全头） | 路由参数用 `apps/shared` 的 schema 校验 |
 | `apps/server/src/http-error.ts` | 带状态码和错误码的错误，由 `app.ts` 的错误处理转成响应；路径沙箱的拒绝和文件系统的权限错误在这里换成错误码 | 不存在、被排除、越界和未知根目录必须得到相同的响应 |
@@ -31,7 +31,7 @@ tags: [代码地图]
 | `apps/web/src/main.tsx` | 前端入口：读取保存的界面语言和主题并应用到页面，创建接口客户端和上传队列并挂载 `App` | 无 |
 | `apps/web/src/App.tsx` | 根组件：提供界面语言、主题、会话、剪贴板（`files/clipboard-context.ts`，切换页面后仍保留）和上传队列；按地址分派页面（wouter） | 没有公开根目录的访客除登录页外都转到登录页；不能管理回收站的身份打开回收站页时转到登录页 |
 | `apps/web/src/routes.ts` | 页面地址：`/login`、`/browse/<根目录>/<路径>`、`/trash`，以及登录后回到的 `next` 参数 | 浏览页地址逐段编码、逐段解码；`next` 只接受本站以 `/` 开头的路径 |
-| `apps/web/src/api/` | 接口客户端（`api-client.ts`：写请求带 CSRF token，失败抛 `ApiError`）、错误码到文案的映射（`error-message.ts`），文件操作和回收站接口的请求函数（`file-operations.ts`），以及上传、下载地址、下载链接的请求函数（`transfers.ts`）；上传内容用 `ApiClient.requestBinary` 发送，可以报告发送进度 | 每个错误码都要有文案，类型检查保证 |
+| `apps/web/src/api/` | 接口客户端（`api-client.ts`：写请求带 CSRF token，失败抛 `ApiError`）、错误码到文案的映射（`error-message.ts`），文件操作和回收站接口的请求函数（`file-operations.ts`），上传、下载地址、下载链接的请求函数（`transfers.ts`），以及读取和保存文本的请求函数（`text.ts`）；上传内容用 `ApiClient.requestBinary` 发送，可以报告发送进度 | 每个错误码都要有文案，类型检查保证 |
 | `apps/web/src/session/` | 读取当前身份和能浏览的根目录，提供登录、退出登录；会话失效时转到登录页 | 读取完成前只显示顶栏和加载提示 |
 | `apps/web/src/preferences/` | 界面语言和主题的当前选择及修改函数 | 修改时保存到浏览器本地 |
 | `apps/web/src/pages/` | 页面：登录、浏览、回收站、页面不存在；`MainLayout` 是带顶栏和侧栏的页面框架；`use-file-operations.tsx` 提供新建、改名、移动、复制和删除，连同它们的对话框、同名询问和结果提示；`use-download-actions.tsx` 提供下载、打包下载、复制链接和批量下载链接 | 页面发请求，`files/` 等组件只接收数据和回调 |
@@ -40,15 +40,16 @@ tags: [代码地图]
 | `apps/web/src/theme/` | 主题选择（跟随系统、亮色、暗色）的读取、保存和应用 | 无 |
 | `apps/web/src/components/` | 基础组件：按钮、输入框、复选框、分段选择、菜单（操作菜单和单选菜单 `ChoiceMenu`）、对话框和确认对话框（`ConfirmDialog`）、进度条、提示（可带一个操作按钮）、加载中和加载失败的状态面板（`StatusPanel`）；交互由 Base UI 提供 | 只依赖主题变量和文案键，不含业务逻辑 |
 | `apps/web/src/layout/` | 顶栏（`TopBar`：应用名、界面语言和主题菜单、账户菜单 `AccountMenu`，含作废全部下载链接和退出登录）和顶栏下的页面框架（`AppFrame`）、整体布局（`AppShell`，含浮在内容区底部的 `overlay`，内容区的滚动容器经 `scrollContainerContext` 提供）、侧栏、面包屑 | 所有页面都经 `AppFrame` 显示顶栏，包括登录页和会话读取前后的加载、失败页面；窄屏（48rem 以下）侧栏收进抽屉，打开抽屉的按钮在顶栏 |
-| `apps/web/src/files/` | 列表和网格共用的表格（`file-table.ts`：排序、选中、以路径标识每一行）、名称比较（`compare-names.ts`）、虚拟滚动（`use-virtual-rows.ts`）、列表和网格视图（含 `..` 和空列表提示）、搜索框、文件图标、选中条（`SelectionBar`）、剪贴板条（`ClipboardBar`）、同名冲突对话框、名称输入对话框（`NameDialog`）、选择目标文件夹的对话框（`FolderPickerDialog`）、回收站列表（`TrashList`） | 只接收数据和回调，不发请求 |
+| `apps/web/src/files/` | 列表和网格共用的表格（`file-table.ts`：排序、选中、以路径标识每一行）、名称比较（`compare-names.ts`）、虚拟滚动（`use-virtual-rows.ts`）、列表和网格视图（含 `..`、空列表提示和文件的悬停下载按钮）、搜索框、文件图标、选中条（`SelectionBar`）、剪贴板条（`ClipboardBar`）、同名冲突对话框、名称输入对话框（`NameDialog`）、选择目标文件夹的对话框（`FolderPickerDialog`）、回收站列表（`TrashList`） | 只接收数据和回调，不发请求 |
 | `apps/web/src/transfers/` | 上传面板（`UploadPanel`）、下载链接对话框（`DownloadLinksDialog`） | 只接收数据和回调，不发请求 |
 | `apps/web/src/uploads/` | 上传队列（`upload-queue.ts`：外部 store，排队、并行上传、分块发送、取消、同名询问）、提供队列并显示上传面板和同名询问的 `UploadProvider`、把文件选择框和拖放的内容转成上传项（`upload-sources.ts`） | 队列在页面之外，切换页面时上传继续 |
+| `apps/web/src/preview/` | 全屏的文件预览（`FilePreview`：按扩展名选预览方式，见 `preview-kind.ts`；保存、冲突询问和放弃修改的确认）、文本编辑器（`TextEditor`）和它的查找替换栏（`SearchPanel`）、Markdown 渲染（`render-markdown.ts`、`MarkdownView`）、PDF 渲染（`PdfViewer`） | 编辑器、Markdown 和 PDF 三个组件经 `React.lazy` 按需加载，各自单独成 chunk |
 | `apps/web/src/copy-text.ts` | 写系统剪贴板，失败时返回 false | 只在 HTTPS 或本机地址打开时可用，调用方要准备让用户手动复制 |
 | `apps/web/src/format.ts` | 文件大小和时间的显示格式 | 不随界面语言变化 |
 | `apps/web/showcase.html`、`apps/web/src/showcase/` | 组件展示页：开发服务器的 `/showcase.html`，用固定数据显示应用布局和各组件的各种状态 | 不进构建产物：`vite build` 只打包 `index.html` |
-| `apps/web/vite.config.ts` | Vite 配置；开发时把 `/api/`、`/f/`、`/dl/` 转给本地后端 | 转发时保留 `Host` 头，后端生成的下载链接才指向开发服务器 |
+| `apps/web/vite.config.ts` | Vite 配置；开发服务器监听 `0.0.0.0`，局域网里的设备可以直接打开；开发时把 `/api/`、`/f/`、`/dl/` 转给本地后端；在 `/assets/pdfjs-<版本>/` 下提供 pdf.js 的数据文件（开发时读 node_modules，构建时复制进产物） | 转发时保留 `Host` 头，后端生成的下载链接才指向开发服务器；数据文件路径和 `PdfViewer.tsx` 按 pdfjs-dist 的 `version` 拼出的路径一致 |
 | `config.example.toml` | 配置文件示例，列出全部配置键和默认值 | 与 `apps/server/src/config/schema.ts` 一致 |
-| `scripts/dev.mjs` | `pnpm dev`：首次运行生成 `dev.local/`，同时启动后端和前端开发服务器；`pnpm dev:passwd` 为开发配置设置密码 | 无 |
+| `scripts/dev.mjs` | `pnpm dev`：首次运行生成 `dev.local/`，同时启动后端和前端开发服务器，后端带 `LA_MANAGER_INSECURE_COOKIE=1`；`pnpm dev:passwd` 为开发配置设置密码 | 无 |
 | `scripts/seed-dev-files.mjs` | `pnpm dev:seed`：在 `dev.local/files/demo/` 生成演示文件 | 每次运行先删掉整个 `demo/`，只写这个文件夹 |
 | `scripts/check-text.mjs`、`scripts/check-dependency-specs.mjs` | `pnpm check` 里的文本编码检查和依赖版本写法检查 | 新增工作区包时把路径加进 `check-dependency-specs.mjs` 的 `PACKAGES` |
 | `eslint.config.mjs` | ESLint 规则，含模块边界和 `node:fs` 的导入限制 | 新增可以导入 `node:fs` 的目录时，在文件末尾的模块边界部分登记并写明原因 |

@@ -11,8 +11,6 @@ export interface DownloadLinksDialogProps {
   urls: readonly string[]
   /** 为 true 时说明链接只生成了前面一部分。 */
   isTruncated: boolean
-  /** 为 true 时说明这些是不会过期的直链，否则说明链接有有效期。 */
-  isPublic: boolean
   /**
    * 点“全部复制”时以全部链接（每行一个）触发。返回 false 表示没能写进剪贴板，
    * 这时对话框选中全部链接，方便用户手动复制。
@@ -27,7 +25,6 @@ export function DownloadLinksDialog({
   open,
   urls,
   isTruncated,
-  isPublic,
   onCopy,
   onClose,
 }: DownloadLinksDialogProps): ReactElement {
@@ -55,7 +52,6 @@ export function DownloadLinksDialog({
         }
       }}
       title={t('downloadLinksTitle', urls.length)}
-      description={isPublic ? t('downloadLinksPublic') : t('downloadLinksPrivate')}
       actions={
         <>
           <Button onClick={onClose}>{t('close')}</Button>

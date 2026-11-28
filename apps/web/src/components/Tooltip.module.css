@@ -15,3 +15,8 @@
   opacity: 0;
   transform: scale(0.96);
 }
+
+/* 浮在对话框和预览之上，悬停提示不会被盖住。 */
+.positioner {
+  z-index: 50;
+}

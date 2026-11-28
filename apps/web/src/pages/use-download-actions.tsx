@@ -26,16 +26,15 @@ export interface DownloadActions {
    * 复制单个文件的链接：公开根目录为直链，私有根目录为有效期内不需要登录的下载链接。
    * 没能写进剪贴板时改为在对话框里显示链接。
    */
-  copyLink: (file: EntryLocation, isRootPublic: boolean) => void
+  copyLink: (file: EntryLocation) => void
   /** 为一个根目录里的 paths 生成下载链接，在对话框里列出；文件夹展开为其中的文件。 */
-  showDownloadLinks: (root: string, paths: readonly string[], isRootPublic: boolean) => void
+  showDownloadLinks: (root: string, paths: readonly string[]) => void
 }
 
 interface LinksDialogState {
   key: number
   urls: readonly string[]
   isTruncated: boolean
-  isPublic: boolean
 }
 
 function startDownload(path: string): void {
@@ -73,7 +72,7 @@ export function useDownloadActions(): DownloadActions {
     return isCopied
   }
 
-  async function copyLink(file: EntryLocation, isRootPublic: boolean): Promise<void> {
+  async function copyLink(file: EntryLocation): Promise<void> {
     // 访客不能生成下载链接，只会浏览公开根目录，直链就是当前地址下的 /f/ 路径。
     const url = canCreateLinks
       ? (await createDownloadLinks(client, file.root, [file.path])).urls[0]
@@ -85,21 +84,17 @@ export function useDownloadActions(): DownloadActions {
     if (await copyText(url)) {
       toastManager.add({ title: t('linkCopied') })
     } else {
-      setLinksDialog({ key: Date.now(), urls: [url], isTruncated: false, isPublic: isRootPublic })
+      setLinksDialog({ key: Date.now(), urls: [url], isTruncated: false })
     }
   }
 
-  async function showDownloadLinks(
-    root: string,
-    paths: readonly string[],
-    isRootPublic: boolean,
-  ): Promise<void> {
+  async function showDownloadLinks(root: string, paths: readonly string[]): Promise<void> {
     const { urls, isTruncated } = await createDownloadLinks(client, root, paths)
     if (urls.length === 0) {
       toastManager.add({ title: t('noDownloadableFiles') })
       return
     }
-    setLinksDialog({ key: Date.now(), urls, isTruncated, isPublic: isRootPublic })
+    setLinksDialog({ key: Date.now(), urls, isTruncated })
   }
 
   return {
@@ -110,18 +105,17 @@ export function useDownloadActions(): DownloadActions {
           open
           urls={linksDialog.urls}
           isTruncated={linksDialog.isTruncated}
-          isPublic={linksDialog.isPublic}
           onCopy={(text) => copyUrls(text, linksDialog.urls.length)}
           onClose={() => setLinksDialog(null)}
         />
       ),
     downloadFile: (file) => startDownload(getFileDownloadPath(file)),
     downloadArchive: (folder, names) => startDownload(getArchivePath(folder, names)),
-    copyLink: (file, isRootPublic) => {
-      copyLink(file, isRootPublic).catch(showError)
+    copyLink: (file) => {
+      copyLink(file).catch(showError)
     },
-    showDownloadLinks: (root, paths, isRootPublic) => {
-      showDownloadLinks(root, paths, isRootPublic).catch(showError)
+    showDownloadLinks: (root, paths) => {
+      showDownloadLinks(root, paths).catch(showError)
     },
   }
 }

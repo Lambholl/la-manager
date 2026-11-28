@@ -62,6 +62,23 @@
     0 2px 8px light-dark(rgb(58 51 44 / 14%), rgb(0 0 0 / 30%)),
     inset 1px 1px 0 var(--color-shadow-light);
 
+  /* 编辑器：当前行、选区、搜索匹配的底色。 */
+  --color-editor-active-line: light-dark(rgb(58 51 44 / 5%), rgb(255 255 255 / 4%));
+  --color-editor-selection: light-dark(rgb(194 65 12 / 20%), rgb(240 137 58 / 26%));
+  --color-editor-match: light-dark(rgb(29 92 148 / 18%), rgb(141 195 242 / 22%));
+  --color-editor-match-current: light-dark(rgb(194 65 12 / 32%), rgb(240 137 58 / 38%));
+  /* 语法高亮的文字色，与 --color-surface、--color-surface-sunken 的对比度同样不低于 4.5:1。 */
+  --color-syntax-keyword: light-dark(#8a2f8f, #dba4ea);
+  --color-syntax-string: light-dark(#3c6a1c, #a9cf7c);
+  --color-syntax-number: light-dark(#9a4400, #f5b06e);
+  --color-syntax-comment: var(--color-text-muted);
+  --color-syntax-function: light-dark(#1d5c94, #8dc3f2);
+  --color-syntax-type: light-dark(#7a5300, #e6c56c);
+  --color-syntax-property: light-dark(#1f6b65, #7fd1c7);
+  --color-syntax-meta: light-dark(#5c4f8a, #bcb0e8);
+  /* PDF 页面按白纸设计，暗色主题下也用白底。 */
+  --color-pdf-page: #ffffff;
+
   --radius-xs: 6px;
   --radius-sm: 8px;
   --radius-md: 12px;

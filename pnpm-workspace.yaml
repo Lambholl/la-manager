@@ -18,3 +18,7 @@ peerDependencyRules:
   allowedVersions:
     # eslint-plugin-react 7.37 的 peer 范围还停在 ESLint 9；项目用到的规则在 ESLint 10 上能正常运行。
     'eslint-plugin-react>eslint': '10'
+
+# pdfjs-dist 的可选依赖，只在 Node 里渲染 PDF 时用；前端在浏览器里渲染，不下载这个原生模块。
+ignoredOptionalDependencies:
+  - '@napi-rs/canvas'

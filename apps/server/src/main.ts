@@ -53,6 +53,8 @@ const app = createApp(config, {
   saveDownloadLinkKey: (key) => writeKey(dataDir, DOWNLOAD_LINK_KEY_FILE, key),
   sandbox,
   ...(isWebAvailable ? { webDirectory } : {}),
+  // 只有 scripts/dev.mjs 设置这个变量：开发时经局域网的 HTTP 地址打开，带 Secure 的 cookie 会被浏览器丢弃。
+  isCookieSecure: process.env['LA_MANAGER_INSECURE_COOKIE'] !== '1',
 })
 const { listen } = config.server
 await app.listen(

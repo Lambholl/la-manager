@@ -30,7 +30,7 @@ export function IconButton({ icon, label, className, ...props }: IconButtonProps
         }
       />
       <Tooltip.Portal>
-        <Tooltip.Positioner sideOffset={8}>
+        <Tooltip.Positioner className={styles.positioner} sideOffset={8}>
           <Tooltip.Popup className={styles.popup}>{label}</Tooltip.Popup>
         </Tooltip.Positioner>
       </Tooltip.Portal>

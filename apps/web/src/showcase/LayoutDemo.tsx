@@ -85,6 +85,7 @@ export function LayoutDemo({ folderState }: LayoutDemoProps): ReactElement {
       table,
       emptyMessage: t('folderEmpty'),
       onOpen: handleOpen,
+      onDownload: () => toastManager.add({ title: t('download') }),
       onOpenParent:
         segments.length === 0
           ? undefined

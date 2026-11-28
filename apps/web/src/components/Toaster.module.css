@@ -45,12 +45,13 @@
 }
 
 .title {
-  font-weight: 600;
+  font-size: 0.875rem;
+  font-weight: 500;
 }
 
 .description {
   color: var(--color-text-muted);
-  font-size: 0.875rem;
+  font-size: 0.8125rem;
   overflow-wrap: anywhere;
   /* 多项失败时描述按行列出各项。 */
   white-space: pre-line;
