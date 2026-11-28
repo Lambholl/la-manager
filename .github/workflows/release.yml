@@ -1,0 +1,57 @@
+# 推送 vX.Y.Z tag 时构建 amd64 deb 包，创建草稿 Release，由维护者补发布说明后发布。
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v[0-9]+.[0-9]+.[0-9]+'
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    uses: ./.github/workflows/ci.yml
+
+  release:
+    needs: check
+    # 在 glibc 较旧的系统上构建，Debian 12、13 都能运行产物。
+    runs-on: ubuntu-22.04
+    timeout-minutes: 30
+    permissions:
+      contents: write
+    steps:
+      # 第三方 action 固定到提交，tag 被改指向时不会跑进别的代码。
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - name: Check tag
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          if ! git merge-base --is-ancestor "$GITHUB_SHA" origin/master; then
+            echo "::error::$TAG 指向的提交不在 origin/master 上"
+            exit 1
+          fi
+
+      - run: pnpm install --frozen-lockfile
+      - run: LA_MANAGER_VERSION="${TAG#v}" pnpm build:deb
+        env:
+          TAG: ${{ github.ref_name }}
+
+      - name: Create draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          gh release create "$TAG" release/la-manager-*-linux-amd64.deb \
+            --repo "$GITHUB_REPOSITORY" --draft --verify-tag --title "$TAG" --notes ""

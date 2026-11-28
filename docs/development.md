@@ -62,4 +62,4 @@ pnpm dev:seed
 
 `pnpm build:executable` 在 `la-manager.mjs` 之外生成 `apps/server/out/la-manager`：内嵌 Node 24 的 linux-x64 可执行文件，不需要系统 Node，运行方式和环境变量同上。首次打包时从 GitHub 下载约 75 MB 的 Node 基础二进制，缓存在 `~/.pkg-cache/`。
 
-`pnpm build:deb` 依次构建前后端和可执行文件，再生成 `release/la-manager-<版本>-linux-amd64.deb`，版本取根目录 `package.json` 的 `version`。需要 `dpkg-deb`。
+`pnpm build:deb` 依次构建前后端和可执行文件，再生成 `release/la-manager-<版本>-linux-amd64.deb`，版本取环境变量 `LA_MANAGER_VERSION`（写成 `X.Y.Z`），不设时为 `0.0.0`。需要 `dpkg-deb`。

@@ -20,5 +20,5 @@ tags: [开放问题]
 | Q-005 | 排除规则写成什么形式？ | 配置格式、路径沙箱的匹配逻辑 | 用 `.gitignore` 语法，见 [ADR-0006](../decisions/ADR-0006-file-access-boundary.md) | resolved |
 | Q-006 | 文件夹里含有被排除的内容时，对这个文件夹的复制、打包下载、删除、移动怎么处理？ | REQ-015 的验收和文件操作实现 | 复制和打包下载静默跳过被排除的内容，不提示；删除拒绝；同一文件系统内的移动（改名）允许，跨文件系统的移动拒绝，见 REQ-015 | resolved |
 | Q-007 | 批量下载链接的有效期多长？能否提前作废？ | REQ-016 的签名设计和配置项；只涉及私有根目录，公开根目录用固定直链 | 默认 24 小时，可在配置中修改；修改密码或在账户菜单执行“作废全部下载链接”时轮换签名密钥，已发出的链接全部失效，见 REQ-016 | resolved |
-| Q-008 | `allowSymlinkOutsideRoot` 开启时，公开根目录里指向所有根目录之外的符号链接，访客能否访问？ | WP-002 的授权规则；路径沙箱对这种路径返回的 `realLocation` 为 null | 可以访问。符号链接按普通文件和文件夹对待，授权只看链接所在的根目录，指向私有根目录的链接同样如此，见 [ADR-0007](../decisions/ADR-0007-permission-matrix-and-file-responses.md) | resolved |
-| Q-009 | 打包下载用 zip 还是 tar，或者本期不做？ | REQ-003 的打包格式、是否引入 zip 库，WP-009 是否开工 | zip，不压缩；写入由项目自己实现，不引入依赖 | resolved |
+| Q-008 | `allowSymlinkOutsideRoot` 开启时，公开根目录里指向所有根目录之外的符号链接，访客能否访问？ | 授权规则；路径沙箱对这种路径返回的 `realLocation` 为 null | 可以访问。符号链接按普通文件和文件夹对待，授权只看链接所在的根目录，指向私有根目录的链接同样如此，见 [ADR-0007](../decisions/ADR-0007-permission-matrix-and-file-responses.md) | resolved |
+| Q-009 | 打包下载用 zip 还是 tar，或者本期不做？ | REQ-003 的打包格式、是否引入 zip 库 | zip，不压缩；写入由项目自己实现，不引入依赖 | resolved |

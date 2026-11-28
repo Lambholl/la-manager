@@ -6,7 +6,6 @@ import {
   cpSync,
   existsSync,
   mkdirSync,
-  readFileSync,
   readdirSync,
   rmSync,
   statSync,
@@ -35,15 +34,13 @@ for (const path of [EXECUTABLE, join(WEB_DIRECTORY, 'index.html')]) {
   }
 }
 
-const { version: packageVersion } = JSON.parse(
-  readFileSync(join(REPO_ROOT, 'package.json'), 'utf8'),
-)
-// npm 的预发布版本 1.0.0-rc.1 在 deb 里写成 1.0.0~rc.1，才会排在 1.0.0 之前。
-const debVersion = packageVersion.replace('-', '~')
-const outputPath = join(
-  RELEASE_DIRECTORY,
-  `${PACKAGE_NAME}-${packageVersion}-linux-${ARCHITECTURE}.deb`,
-)
+// 发布工作流传入 tag 里的版本；本地构建不传时用 0.0.0。
+const version = process.env['LA_MANAGER_VERSION'] ?? '0.0.0'
+if (!/^\d+\.\d+\.\d+$/.test(version)) {
+  console.error(`LA_MANAGER_VERSION 要写成 X.Y.Z：${version}`)
+  process.exit(1)
+}
+const outputPath = join(RELEASE_DIRECTORY, `${PACKAGE_NAME}-${version}-linux-${ARCHITECTURE}.deb`)
 
 rmSync(STAGING_DIRECTORY, { recursive: true, force: true })
 
@@ -94,7 +91,7 @@ writeFileSync(
   stage('DEBIAN/control'),
   [
     `Package: ${PACKAGE_NAME}`,
-    `Version: ${debVersion}`,
+    `Version: ${version}`,
     `Architecture: ${ARCHITECTURE}`,
     `Maintainer: ${MAINTAINER}`,
     `Installed-Size: ${installedSizeKiB}`,
