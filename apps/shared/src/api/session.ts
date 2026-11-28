@@ -32,6 +32,8 @@ export const sessionResponseSchema = z.discriminatedUnion('identity', [
     csrfToken: z.string(),
     /** 配置里改变权限矩阵单元格的开关。 */
     permissionSettings: permissionSettingsSchema,
+    /** 回收站是否开启；关闭时删除总是彻底删除。 */
+    isTrashEnabled: z.boolean(),
   }),
   z.object({
     identity: z.literal('visitor'),

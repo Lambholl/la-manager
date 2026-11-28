@@ -52,6 +52,8 @@
   color: var(--color-text-muted);
   font-size: 0.875rem;
   overflow-wrap: anywhere;
+  /* 多项失败时描述按行列出各项。 */
+  white-space: pre-line;
 }
 
 .toast[data-type='error'] .title {

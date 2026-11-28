@@ -1,5 +1,7 @@
 /** 登录页的地址。 */
 export const LOGIN_PATH = '/login'
+/** 回收站页的地址。 */
+export const TRASH_PATH = '/trash'
 /** 浏览页地址的前缀，后面接根目录名和文件夹路径。 */
 export const BROWSE_PREFIX = '/browse/'
 /** 登录后要回到的地址所在的查询参数。 */

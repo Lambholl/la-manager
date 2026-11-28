@@ -1,7 +1,9 @@
-import { Download, Trash, X } from 'lucide-react'
+import { Download, Ellipsis, Trash, X } from 'lucide-react'
 import type { ReactElement } from 'react'
 import { Button } from '../components/Button.tsx'
+import { DropdownMenu } from '../components/DropdownMenu.tsx'
 import { IconButton } from '../components/IconButton.tsx'
+import type { MenuEntry } from '../components/menu-entry.ts'
 import { useTranslate } from '../i18n/translate-context.ts'
 import styles from './SelectionBar.module.css'
 
@@ -12,14 +14,17 @@ export interface SelectionBarProps {
   onDownload?: (() => void) | undefined
   /** 传入时显示删除按钮，点击时触发。 */
   onDelete?: (() => void) | undefined
+  /** 传入时在最后显示“更多操作”按钮，点开是这些菜单项。 */
+  moreEntries?: readonly MenuEntry[] | undefined
   onClearSelection: () => void
 }
 
-/** 显示选中的条目数和取消选择按钮，以及传入了回调的打包下载、删除按钮。 */
+/** 显示选中的条目数和取消选择按钮，以及传入了回调的打包下载、删除按钮和更多操作菜单。 */
 export function SelectionBar({
   selectedCount,
   onDownload,
   onDelete,
+  moreEntries,
   onClearSelection,
 }: SelectionBarProps): ReactElement {
   const t = useTranslate()
@@ -48,6 +53,15 @@ export function SelectionBar({
         >
           {t('delete')}
         </Button>
+      )}
+      {moreEntries === undefined ? null : (
+        <DropdownMenu
+          align="end"
+          trigger={
+            <IconButton size="small" icon={<Ellipsis size={16} />} label={t('moreActions')} />
+          }
+          entries={moreEntries}
+        />
       )}
     </div>
   )

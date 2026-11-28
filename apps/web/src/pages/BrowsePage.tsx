@@ -1,8 +1,6 @@
 import {
-  ENTRIES_ROUTE,
   SEARCH_ROUTE,
   canAccessRoot,
-  entriesResponseSchema,
   getDirectLinkPath,
   getRootRoutePath,
   searchResponseSchema,
@@ -13,13 +11,24 @@ import {
   ArrowDownUp,
   ArrowUp,
   CheckCheck,
+  ClipboardPaste,
+  Copy,
+  CopyPlus,
+  FilePlus,
+  FolderInput,
   FolderOpen,
+  FolderPlus,
   FolderSearch,
   LayoutGrid,
   List,
+  Pencil,
+  Plus,
   RefreshCw,
+  Scissors,
   SquareCheck,
   SquareX,
+  Trash,
+  Trash2,
 } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import type { ReactElement, SyntheticEvent } from 'react'
@@ -27,14 +36,18 @@ import { useLocation } from 'wouter'
 import { useSearch } from 'wouter/use-browser-location'
 import type { ApiClient } from '../api/api-client.ts'
 import { getErrorMessage } from '../api/error-message.ts'
+import { listEntries } from '../api/file-operations.ts'
+import type { EntryLocation } from '../api/file-operations.ts'
 import { ContextMenu } from '../components/ContextMenu.tsx'
 import { DropdownMenu } from '../components/DropdownMenu.tsx'
 import { IconButton } from '../components/IconButton.tsx'
 import type { MenuEntry } from '../components/menu-entry.ts'
 import { SegmentedControl } from '../components/SegmentedControl.tsx'
 import { StatusPanel } from '../components/StatusPanel.tsx'
+import { ClipboardBar } from '../files/ClipboardBar.tsx'
+import { useClipboard } from '../files/clipboard-context.ts'
 import { getNextSort, useFileTable } from '../files/file-table.ts'
-import type { FileItem, SortKey, SortState } from '../files/file-table.ts'
+import type { FileItem, FileRow, SortKey, SortState } from '../files/file-table.ts'
 import { FileGrid } from '../files/FileGrid.tsx'
 import { FileList } from '../files/FileList.tsx'
 import { SearchForm } from '../files/SearchForm.tsx'
@@ -42,11 +55,13 @@ import { SelectionBar } from '../files/SelectionBar.tsx'
 import type { MessageKey } from '../i18n/translate.ts'
 import { useTranslate } from '../i18n/translate-context.ts'
 import { Breadcrumbs } from '../layout/Breadcrumbs.tsx'
-import { getBrowsePath, getSearchQuery } from '../routes.ts'
+import { TRASH_PATH, getBrowsePath, getSearchQuery } from '../routes.ts'
 import type { BrowseTarget } from '../routes.ts'
 import { useSession } from '../session/session-context.ts'
 import styles from './BrowsePage.module.css'
 import { MainLayout } from './MainLayout.tsx'
+import { useFileOperations } from './use-file-operations.tsx'
+import type { OperationTarget } from './use-file-operations.tsx'
 
 /** BrowsePage 的参数。 */
 export interface BrowsePageProps {
@@ -86,12 +101,7 @@ async function loadListing(
   signal: AbortSignal,
 ): Promise<Listing> {
   if (query === '') {
-    const { entries } = await client.requestJson(
-      'GET',
-      getRootRoutePath(ENTRIES_ROUTE, rootName),
-      entriesResponseSchema,
-      { query: { path }, signal },
-    )
+    const entries = await listEntries(client, { root: rootName, path }, signal)
     return {
       items: entries.map((entry) => ({
         ...entry,
@@ -124,6 +134,13 @@ export function BrowsePage({ target }: BrowsePageProps): ReactElement {
   const canSearch =
     root !== undefined &&
     canAccessRoot(session.identity, 'search', root.isPublic, session.permissionSettings)
+  const canWrite =
+    root !== undefined &&
+    canAccessRoot(session.identity, 'write', root.isPublic, session.permissionSettings)
+  // 访客的会话没有这个字段；访客不能写入，也就用不到它。
+  const isTrashEnabled = session.identity === 'admin' && session.isTrashEnabled
+  const folder: EntryLocation = { root: rootName, path }
+  const { clipboard, setClipboard } = useClipboard()
   // 换了文件夹或关键词，或者刷新时，旧的结果和选中状态都不再适用；按 key 区分，不在 effect 里清空。
   const [reloadCount, setReloadCount] = useState(0)
   const requestKey = `${reloadCount}:${rootName}/${path}?${query}`
@@ -155,7 +172,15 @@ export function BrowsePage({ target }: BrowsePageProps): ReactElement {
     onRowSelectionChange: (rowSelection) => setSelection({ key: requestKey, rowSelection }),
   })
   const rows = table.getRowModel().rows
-  const selectedCount = table.getSelectedRowModel().rows.length
+  const selectedRows = table.getSelectedRowModel().rows
+  const selectedCount = selectedRows.length
+  const operations = useFileOperations({
+    client,
+    isTrashEnabled,
+    roots: roots.map(({ name }) => name),
+    onChanged: () => setReloadCount((count) => count + 1),
+    onOpenTrash: () => navigate(TRASH_PATH),
+  })
 
   function clearSelection(): void {
     setSelection({ key: requestKey, rowSelection: NO_SELECTION })
@@ -173,6 +198,121 @@ export function BrowsePage({ target }: BrowsePageProps): ReactElement {
     }
   }
 
+  function toTarget(row: FileRow): OperationTarget {
+    const { path: itemPath, name, kind } = row.original
+    return { root: rootName, path: itemPath, name, kind }
+  }
+
+  // 右键选中的条目之一时，操作对全部选中的条目；否则只对右键的这一项。
+  function getTargets(row: FileRow): OperationTarget[] {
+    return row.getIsSelected() && selectedCount > 1 ? selectedRows.map(toTarget) : [toTarget(row)]
+  }
+
+  function putInClipboard(mode: 'cut' | 'copy', targets: readonly OperationTarget[]): void {
+    setClipboard({ mode, items: targets })
+    clearSelection()
+  }
+
+  function paste(): void {
+    if (clipboard === null) {
+      return
+    }
+    // 剪切的条目粘贴后就不在原处了，剪贴板随即清空；复制的条目可以接着粘贴到别处。
+    if (clipboard.mode === 'cut') {
+      setClipboard(null)
+    }
+    operations.transfer(clipboard.mode === 'cut' ? 'move' : 'copy', clipboard.items, folder)
+  }
+
+  function getWriteEntries(targets: readonly OperationTarget[]): MenuEntry[] {
+    const [onlyTarget] = targets
+    return [
+      ...(targets.length === 1 && onlyTarget !== undefined
+        ? [
+            {
+              kind: 'item' as const,
+              key: 'rename',
+              label: t('rename'),
+              icon: Pencil,
+              onSelect: () => operations.startRename(onlyTarget),
+            },
+          ]
+        : []),
+      {
+        kind: 'item',
+        key: 'cut',
+        label: t('cut'),
+        icon: Scissors,
+        onSelect: () => putInClipboard('cut', targets),
+      },
+      {
+        kind: 'item',
+        key: 'copy',
+        label: t('copy'),
+        icon: Copy,
+        onSelect: () => putInClipboard('copy', targets),
+      },
+      {
+        kind: 'item',
+        key: 'moveTo',
+        label: t('moveTo'),
+        icon: FolderInput,
+        onSelect: () => operations.startTransfer('move', targets, folder),
+      },
+      {
+        kind: 'item',
+        key: 'copyTo',
+        label: t('copyTo'),
+        icon: CopyPlus,
+        onSelect: () => operations.startTransfer('copy', targets, folder),
+      },
+    ]
+  }
+
+  function getDeleteEntries(targets: readonly OperationTarget[]): MenuEntry[] {
+    return [
+      {
+        kind: 'item',
+        key: 'delete',
+        label: t('delete'),
+        icon: Trash,
+        isDanger: true,
+        onSelect: () => operations.remove(targets, false),
+      },
+      ...(isTrashEnabled
+        ? [
+            {
+              kind: 'item' as const,
+              key: 'deletePermanently',
+              label: t('deletePermanently'),
+              icon: Trash2,
+              isDanger: true,
+              onSelect: () => operations.remove(targets, true),
+            },
+          ]
+        : []),
+    ]
+  }
+
+  function getCreateEntries(): MenuEntry[] {
+    return [
+      {
+        kind: 'item',
+        key: 'newFolder',
+        label: t('newFolder'),
+        icon: FolderPlus,
+        onSelect: () => operations.startCreate(folder, 'directory'),
+      },
+      {
+        kind: 'item',
+        key: 'newFile',
+        label: t('newFile'),
+        icon: FilePlus,
+        onSelect: () => operations.startCreate(folder, 'file'),
+      },
+    ]
+  }
+
   function handleMenuTarget(event: SyntheticEvent): void {
     const element = event.target instanceof Element ? event.target.closest('[data-row-id]') : null
     const id = element instanceof HTMLElement ? (element.dataset.rowId ?? null) : null
@@ -184,7 +324,21 @@ export function BrowsePage({ target }: BrowsePageProps): ReactElement {
   function getMenuEntries(): MenuEntry[] {
     const row = menuTargetId === null ? undefined : table.getRowModel().rowsById[menuTargetId]
     if (row === undefined) {
+      const canCreate = canWrite && query === ''
       return [
+        ...(canCreate ? getCreateEntries() : []),
+        ...(canCreate && clipboard !== null
+          ? [
+              {
+                kind: 'item' as const,
+                key: 'paste',
+                label: t('paste'),
+                icon: ClipboardPaste,
+                onSelect: paste,
+              },
+            ]
+          : []),
+        ...(canCreate ? [{ kind: 'separator' as const, key: 'separator-create' }] : []),
         {
           kind: 'item',
           key: 'selectAll',
@@ -225,7 +379,46 @@ export function BrowsePage({ target }: BrowsePageProps): ReactElement {
         icon: isSelected ? SquareX : SquareCheck,
         onSelect: () => row.toggleSelected(!isSelected),
       },
+      ...(canWrite
+        ? [
+            { kind: 'separator' as const, key: 'separator-write' },
+            ...getWriteEntries(getTargets(row)),
+            { kind: 'separator' as const, key: 'separator-delete' },
+            ...getDeleteEntries(getTargets(row)),
+          ]
+        : []),
     ]
+  }
+
+  function renderOverlay(): ReactElement | null {
+    if (selectedCount > 0) {
+      const targets = selectedRows.map(toTarget)
+      return (
+        <SelectionBar
+          selectedCount={selectedCount}
+          onDelete={canWrite ? () => operations.remove(targets, false) : undefined}
+          moreEntries={
+            canWrite
+              ? [
+                  ...getWriteEntries(targets),
+                  ...getDeleteEntries(targets).filter((entry) => entry.key !== 'delete'),
+                ]
+              : undefined
+          }
+          onClearSelection={clearSelection}
+        />
+      )
+    }
+    if (clipboard !== null && canWrite) {
+      return (
+        <ClipboardBar
+          clipboard={clipboard}
+          onPaste={query === '' ? paste : undefined}
+          onClear={() => setClipboard(null)}
+        />
+      )
+    }
+    return null
   }
 
   function renderContent(): ReactElement {
@@ -291,6 +484,13 @@ export function BrowsePage({ target }: BrowsePageProps): ReactElement {
         />
       </div>
       <div className={styles.toolbar}>
+        {canWrite && query === '' ? (
+          <DropdownMenu
+            align="end"
+            trigger={<IconButton icon={<Plus size={18} />} label={t('newItem')} />}
+            entries={getCreateEntries()}
+          />
+        ) : null}
         {canSearch ? (
           <SearchForm
             key={requestKey}
@@ -335,17 +535,9 @@ export function BrowsePage({ target }: BrowsePageProps): ReactElement {
   )
 
   return (
-    <MainLayout
-      page="files"
-      currentRoot={rootName}
-      header={header}
-      overlay={
-        selectedCount > 0 ? (
-          <SelectionBar selectedCount={selectedCount} onClearSelection={clearSelection} />
-        ) : null
-      }
-    >
+    <MainLayout page="files" currentRoot={rootName} header={header} overlay={renderOverlay()}>
       {renderContent()}
+      {operations.dialogs}
     </MainLayout>
   )
 }

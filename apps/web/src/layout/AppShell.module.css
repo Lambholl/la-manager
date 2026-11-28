@@ -79,7 +79,7 @@
   width: min(18rem, 85vw);
   padding-top: 1rem;
   background: var(--color-surface);
-  box-shadow: var(--shadow-popup);
+  box-shadow: var(--shadow-modal);
   outline: none;
   transition: transform 200ms ease;
 }

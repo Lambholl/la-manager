@@ -1,0 +1,10 @@
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.625rem;
+}
+
+.error {
+  color: var(--color-danger);
+  font-size: 0.875rem;
+}

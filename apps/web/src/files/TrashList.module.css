@@ -1,0 +1,100 @@
+.table {
+  display: flex;
+  flex-direction: column;
+}
+
+.row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 14rem) 9rem 6.5rem 4.75rem;
+  gap: 0 0.75rem;
+  align-items: center;
+  min-height: 2.75rem;
+  padding: 0 0.5rem;
+  border-radius: var(--radius-sm);
+}
+
+.row:not(.header):hover {
+  background: var(--color-surface-hover);
+}
+
+.header {
+  min-height: 2.25rem;
+  color: var(--color-text-muted);
+  font-size: 0.8125rem;
+}
+
+.name {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  min-width: 0;
+}
+
+.name svg {
+  flex: none;
+  color: var(--color-text-muted);
+}
+
+.name .directory {
+  color: var(--color-accent-text);
+}
+
+.text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.label,
+.location {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.location {
+  color: var(--color-text-muted);
+  font-size: 0.875rem;
+}
+
+.numeric {
+  color: var(--color-text-muted);
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.25rem;
+}
+
+.details {
+  display: none;
+}
+
+/* 窄屏只留名称和按钮两列，原位置和删除时间显示在名称下面一行。 */
+@media (max-width: 40rem) {
+  .row {
+    grid-template-columns: minmax(0, 1fr) 4.75rem;
+    min-height: 3.5rem;
+  }
+
+  .row > .location,
+  .row > .numeric,
+  .header {
+    display: none;
+  }
+
+  .details {
+    display: block;
+    overflow: hidden;
+    color: var(--color-text-muted);
+    font-size: 0.8125rem;
+    font-variant-numeric: tabular-nums;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}

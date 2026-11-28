@@ -49,8 +49,8 @@ export const en: Messages = {
   openLocation: 'Open containing folder',
   refresh: 'Refresh',
   rename: 'Rename',
-  moveTo: 'Move to',
-  copyTo: 'Copy to',
+  moveTo: 'Move to…',
+  copyTo: 'Copy to…',
   copyLink: 'Copy link',
   delete: 'Delete',
   linkCopied: 'Link copied',
@@ -66,6 +66,62 @@ export const en: Messages = {
   conflictRename: 'Keep both',
   conflictApplyToRemaining: (count) =>
     count === 1 ? 'Do this for the other conflict' : `Do this for the other ${count} conflicts`,
+
+  newItem: 'New',
+  cut: 'Cut',
+  copy: 'Copy',
+  paste: 'Paste',
+  pasteHere: 'Paste here',
+  deletePermanently: 'Delete permanently',
+  clipboardCut: (count) => (count === 1 ? '1 item cut' : `${count} items cut`),
+  clipboardCopied: (count) => (count === 1 ? '1 item copied' : `${count} items copied`),
+  clearClipboard: 'Clear clipboard',
+  entryName: 'Name',
+  nameRequired: 'Enter a name',
+  nameInvalid: 'The name cannot be "." or "..", and cannot contain "/"',
+  create: 'Create',
+  renameTitle: (name) => `Rename "${name}"`,
+  moveTitle: (count) => (count === 1 ? 'Move 1 item to' : `Move ${count} items to`),
+  copyTitle: (count) => (count === 1 ? 'Copy 1 item to' : `Copy ${count} items to`),
+  moveHere: 'Move here',
+  copyHere: 'Copy here',
+  chooseRoot: 'Choose root folder',
+  noSubfolders: 'No subfolders',
+  movedCount: (count) => (count === 1 ? 'Moved 1 item' : `Moved ${count} items`),
+  copiedCount: (count) => (count === 1 ? 'Copied 1 item' : `Copied ${count} items`),
+  trashedCount: (count) =>
+    count === 1 ? 'Moved 1 item to the trash' : `Moved ${count} items to the trash`,
+  deletedCount: (count) =>
+    count === 1 ? 'Permanently deleted 1 item' : `Permanently deleted ${count} items`,
+  operationFailedCount: (count) =>
+    count === 1 ? '1 item could not be processed' : `${count} items could not be processed`,
+  operationFailure: (name, message) => `${name}: ${message}`,
+  openTrash: 'Open trash',
+  confirmDeleteTitle: (count) =>
+    count === 1 ? 'Permanently delete 1 item?' : `Permanently delete ${count} items?`,
+  confirmDeleteDescription: 'Permanently deleted items cannot be recovered.',
+  crossDeviceTitle: (count) =>
+    count === 1
+      ? '1 item cannot be moved to the trash'
+      : `${count} items cannot be moved to the trash`,
+  crossDeviceDescription:
+    'These items are on a different file system from the trash and can only be deleted permanently. They cannot be recovered afterwards.',
+
+  trashDisabled: 'The trash is turned off. Deleted files are not kept here.',
+  trashEmpty: 'The trash is empty',
+  trashLoadFailed: 'Cannot load the trash',
+  emptyTrash: 'Empty',
+  emptyTrashTitle: (rootName) => `Empty the trash of "${rootName}"?`,
+  emptyTrashDescription: (count) =>
+    count === 1
+      ? '1 item will be permanently deleted and cannot be recovered.'
+      : `${count} items will be permanently deleted and cannot be recovered.`,
+  restore: 'Restore',
+  restoredTo: (path) => `Restored to ${path}`,
+  purgeTitle: (name) => `Permanently delete "${name}"?`,
+  columnLocation: 'Original location',
+  columnDeleted: 'Deleted',
+  restoreConflictDescription: 'An item with the same name already exists at the original location.',
 
   uploadPanelTitle: 'Uploads',
   uploadSummary: (done, total) => `${done} of ${total} files`,

@@ -61,3 +61,7 @@ tags: [实现]
 | 右键菜单的目标 | 浏览页在 `pointerdown`、`touchstart` 和 `contextmenu` 的捕获阶段从事件目标找最近的 `data-row-id`，记下后按它生成菜单；按在空白处时菜单只有全选和刷新 | Base UI 的 `ContextMenu` 包住整个视图，不告诉调用方按在哪一行 | `apps/web/src/pages/BrowsePage.tsx` |
 | 输入框的焦点和校验失败 | 输入框不画描边，聚焦时在凹陷阴影外叠 `--shadow-focus-glow`；校验失败（`TextField` 的 `isInvalid`）时换成 `--shadow-sunken-invalid`：两道内阴影用 `color-mix()` 混入红色，另加一圈从四边向内渐淡的强调色。`<input>` 用两级选择器 `.input:focus-visible` 去掉全局焦点环 | `base.css` 在组件样式之后加载，同优先级的全局 `:focus-visible` 会盖过组件里的 `outline: none` | `apps/web/src/components/TextField.module.css`、`apps/web/src/styles/theme.css` |
 | 顶栏在会话读取前显示 | `TopBar` 直接 `use(sessionContext)`，不用 `useSession`；没有会话时不显示账户菜单 | `SessionProvider` 读取会话时和读取失败时也用 `AppFrame` 显示顶栏，这时 `sessionContext` 为 null，`useSession` 会抛错 | `apps/web/src/layout/TopBar.tsx`、`apps/web/src/session/SessionProvider.tsx` |
+| 移动、复制前询问同名 | 先列出目标文件夹，算出哪些条目同名，逐个询问后再按顺序逐个发送；移到原来所在的文件夹时跳过，复制到原来所在的文件夹时直接用 `rename` | 询问在发送前完成，“其余也这样处理”的数量才准确；逐个发送时改名得到的空闲名称不会互相撞上 | `apps/web/src/pages/use-file-operations.tsx` |
+| 右键菜单的操作对象 | 右键的条目已选中且选中了多项时，改名以外的操作对全部选中的条目，否则只对这一项 | 和桌面文件管理器一致 | `apps/web/src/pages/BrowsePage.tsx` |
+| 改名时选中扩展名之前的部分 | `NameDialog` 经 `Dialog` 的 `initialFocus` 函数先设选区再返回输入框 | 浏览器以脚本聚焦输入框时保留已有选区；在 `focus` 事件里设选区会被覆盖 | `apps/web/src/files/NameDialog.tsx`、`apps/web/src/components/Dialog.tsx` |
+| 删除和回收站 | 回收站开启时删除不确认，直接移入回收站，提示里有打开回收站的按钮；彻底删除、回收站关闭时先确认；返回 `CROSS_DEVICE` 的条目另外确认后彻底删除 | 移入回收站可以还原，彻底删除不能 | `apps/web/src/pages/use-file-operations.tsx` |

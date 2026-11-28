@@ -45,6 +45,7 @@ export function registerSessionRoutes(
     username: config.auth.username,
     csrfToken: session.csrfToken,
     permissionSettings,
+    isTrashEnabled: config.trash.isEnabled,
   })
 
   app.get(SESSION_PATH, { config: { operation: 'session' } }, (request): SessionResponse =>

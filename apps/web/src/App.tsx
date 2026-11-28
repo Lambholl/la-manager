@@ -1,10 +1,13 @@
 import { Toast } from '@base-ui/react/toast'
+import { isOperationAllowed } from '@la-manager/shared'
 import { useMemo, useState } from 'react'
 import type { ReactElement } from 'react'
 import { Redirect, Route, Switch } from 'wouter'
 import { usePathname, useSearch } from 'wouter/use-browser-location'
 import type { ApiClient } from './api/api-client.ts'
 import { Toaster } from './components/Toaster.tsx'
+import { clipboardContext } from './files/clipboard-context.ts'
+import type { ClipboardContextValue, FileClipboard } from './files/clipboard-context.ts'
 import { saveLocalePreference } from './i18n/locale-preference.ts'
 import { createTranslator } from './i18n/translate.ts'
 import type { Locale } from './i18n/translate.ts'
@@ -12,11 +15,13 @@ import { translateContext } from './i18n/translate-context.ts'
 import { BrowsePage } from './pages/BrowsePage.tsx'
 import { LoginPage } from './pages/LoginPage.tsx'
 import { NotFoundPage } from './pages/NotFoundPage.tsx'
+import { TrashPage } from './pages/TrashPage.tsx'
 import { preferencesContext } from './preferences/preferences-context.ts'
 import type { Preferences } from './preferences/preferences-context.ts'
 import {
   BROWSE_PREFIX,
   LOGIN_PATH,
+  TRASH_PATH,
   getBrowsePath,
   getLoginPath,
   getNextPath,
@@ -61,6 +66,13 @@ function AppRoutes(): ReactElement {
           <LoginPage />
         )}
       </Route>
+      <Route path={TRASH_PATH}>
+        {isOperationAllowed(session.identity, 'manageTrash', session.permissionSettings) ? (
+          <TrashPage />
+        ) : (
+          <Redirect key={TRASH_PATH} to={getLoginPath(TRASH_PATH)} replace />
+        )}
+      </Route>
       <Route path={`${BROWSE_PREFIX}*`}>
         {browseTarget === null ? <NotFoundPage /> : <BrowsePage target={browseTarget} />}
       </Route>
@@ -74,10 +86,15 @@ function AppRoutes(): ReactElement {
   )
 }
 
-/** 应用的根组件：提供界面语言、主题和会话，按地址显示登录和浏览等页面。 */
+/** 应用的根组件：提供界面语言、主题、会话和剪贴板，按地址显示登录、浏览和回收站等页面。 */
 export function App({ client, initialLocale, initialTheme }: AppProps): ReactElement {
   const [locale, setLocale] = useState(initialLocale)
   const [theme, setTheme] = useState(initialTheme)
+  const [clipboard, setClipboard] = useState<FileClipboard | null>(null)
+  const clipboardValue = useMemo(
+    (): ClipboardContextValue => ({ clipboard, setClipboard }),
+    [clipboard],
+  )
   const t = useMemo(() => createTranslator(locale), [locale])
   const preferences = useMemo(
     (): Preferences => ({
@@ -102,7 +119,9 @@ export function App({ client, initialLocale, initialTheme }: AppProps): ReactEle
       <translateContext.Provider value={t}>
         <Toast.Provider>
           <SessionProvider client={client}>
-            <AppRoutes />
+            <clipboardContext.Provider value={clipboardValue}>
+              <AppRoutes />
+            </clipboardContext.Provider>
           </SessionProvider>
           <Toaster />
         </Toast.Provider>

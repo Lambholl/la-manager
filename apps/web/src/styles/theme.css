@@ -48,8 +48,16 @@
     inset 3px 3px 6px color-mix(in srgb, #e9524e 20%, var(--color-shadow-dark)),
     inset -3px -3px 6px color-mix(in srgb, #e9524e 20%, var(--color-shadow-light)),
     inset 0 0 5px var(--color-focus-glow);
-  /* 浮层：菜单、对话框、提示。 */
+  /* 浮层：菜单、提示。 */
   --shadow-popup: 10px 10px 24px var(--color-shadow-dark), -6px -6px 16px var(--color-shadow-light);
+  /*
+   * 叠在 --color-backdrop 上的对话框和抽屉。亮面阴影在变暗的遮罩上会显成一圈发白的光晕，
+   * 所以只投暗色阴影，再用一道内侧亮边勾出凸起的边缘。
+   */
+  --shadow-modal:
+    0 16px 40px light-dark(rgb(58 51 44 / 28%), rgb(0 0 0 / 50%)),
+    0 2px 8px light-dark(rgb(58 51 44 / 14%), rgb(0 0 0 / 30%)),
+    inset 1px 1px 0 var(--color-shadow-light);
 
   --radius-xs: 6px;
   --radius-sm: 8px;

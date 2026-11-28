@@ -1,0 +1,7 @@
+.bar {
+  composes: bar from './SelectionBar.module.css';
+}
+
+.count {
+  composes: count from './SelectionBar.module.css';
+}

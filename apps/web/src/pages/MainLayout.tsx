@@ -1,10 +1,11 @@
+import { isOperationAllowed } from '@la-manager/shared'
 import { useState } from 'react'
 import type { ReactElement, ReactNode } from 'react'
 import { useLocation } from 'wouter'
 import { AppShell } from '../layout/AppShell.tsx'
 import { Sidebar } from '../layout/Sidebar.tsx'
 import type { SidebarPage } from '../layout/Sidebar.tsx'
-import { getBrowsePath } from '../routes.ts'
+import { TRASH_PATH, getBrowsePath } from '../routes.ts'
 import { useSession } from '../session/session-context.ts'
 
 /** MainLayout 的参数。 */
@@ -19,7 +20,7 @@ export interface MainLayoutProps {
   children: ReactNode
 }
 
-/** 带顶栏和侧栏的应用页面，侧栏列出当前身份能浏览的根目录。 */
+/** 带顶栏和侧栏的应用页面，侧栏列出当前身份能浏览的根目录，能管理回收站时另有回收站入口。 */
 export function MainLayout({
   page,
   currentRoot = null,
@@ -27,9 +28,14 @@ export function MainLayout({
   overlay,
   children,
 }: MainLayoutProps): ReactElement {
-  const { roots } = useSession()
+  const { session, roots } = useSession()
   const [, navigate] = useLocation()
   const [isNavigationOpen, setIsNavigationOpen] = useState(false)
+
+  function navigateFromSidebar(path: string): void {
+    setIsNavigationOpen(false)
+    navigate(path)
+  }
 
   return (
     <AppShell
@@ -42,10 +48,12 @@ export function MainLayout({
           roots={roots}
           page={page ?? 'files'}
           currentRoot={page === 'files' ? currentRoot : null}
-          onSelectRoot={(rootName) => {
-            setIsNavigationOpen(false)
-            navigate(getBrowsePath(rootName))
-          }}
+          onSelectRoot={(rootName) => navigateFromSidebar(getBrowsePath(rootName))}
+          onOpenTrash={
+            isOperationAllowed(session.identity, 'manageTrash', session.permissionSettings)
+              ? () => navigateFromSidebar(TRASH_PATH)
+              : undefined
+          }
         />
       }
     >

@@ -16,6 +16,10 @@ export interface ConflictDialogProps {
   name: string
   /** 这一项之后还有多少个同名条目等待处理；大于 0 时显示“其余也这样处理”的复选框。 */
   remainingCount: number
+  /** 对话框的说明。默认说目标文件夹里已有同名条目。 */
+  description?: string | undefined
+  /** 为 false 时“跳过”按钮换成“取消”，选它同样以 skip 触发。默认 true。 */
+  canSkip?: boolean | undefined
   /**
    * 选择处理方式时触发。isAppliedToRemaining 为 true 表示其余同名条目也按这个方式处理。
    * 按 Esc 或点遮罩关闭时以 skip 触发。
@@ -28,6 +32,8 @@ export function ConflictDialog({
   open,
   name,
   remainingCount,
+  description,
+  canSkip = true,
   onResolve,
 }: ConflictDialogProps): ReactElement {
   const t = useTranslate()
@@ -42,11 +48,11 @@ export function ConflictDialog({
         }
       }}
       title={t('conflictTitle', name)}
-      description={t('conflictDescription')}
+      description={description ?? t('conflictDescription')}
       actions={
         <>
           <Button onClick={() => onResolve('skip', isAppliedToRemaining)}>
-            {t('conflictSkip')}
+            {canSkip ? t('conflictSkip') : t('cancel')}
           </Button>
           <Button onClick={() => onResolve('rename', isAppliedToRemaining)}>
             {t('conflictRename')}
