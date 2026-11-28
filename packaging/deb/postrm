@@ -1,0 +1,29 @@
+#!/bin/sh
+# deb 维护脚本，由 dpkg 调用。systemd 部分与 dh_installsystemd 生成的片段相同。
+set -e
+
+readonly SERVICE=la-manager.service
+
+if [ "$1" = remove ] && [ -d /run/systemd/system ]; then
+  systemctl --system daemon-reload >/dev/null || true
+fi
+
+if [ "$1" = remove ] && [ -x /usr/bin/deb-systemd-helper ]; then
+  deb-systemd-helper mask "$SERVICE" >/dev/null || true
+fi
+
+if [ "$1" = purge ]; then
+  if [ -x /usr/bin/deb-systemd-helper ]; then
+    deb-systemd-helper purge "$SERVICE" >/dev/null || true
+    deb-systemd-helper unmask "$SERVICE" >/dev/null || true
+  fi
+  # 根目录里是用户文件，purge 也不删。
+  rm -rf /etc/la-manager /var/lib/la-manager
+  # 服务用户还有进程在运行时删不掉，这时只提示，不让 purge 失败。
+  if getent passwd la-manager >/dev/null; then
+    userdel la-manager || echo '无法删除系统用户 la-manager' >&2
+  fi
+  if getent group la-manager >/dev/null; then
+    groupdel la-manager || echo '无法删除用户组 la-manager' >&2
+  fi
+fi

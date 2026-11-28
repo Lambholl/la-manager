@@ -47,7 +47,9 @@ deb 包安装后的位置，见 [ADR-0005](../decisions/ADR-0005-deb-packaging-w
 | `/etc/la-manager/config.toml` | 配置文件，deb conffile，属主 `root:la-manager`，权限 0640 |
 | `/var/lib/la-manager/` | 会话密钥、下载链接签名密钥等运行数据，属主 `la-manager` |
 | `/usr/lib/systemd/system/la-manager.service` | systemd 单元，以 `la-manager` 用户运行 |
-| `/run/la-manager/` | Unix socket 所在目录，由 systemd 的 `RuntimeDirectory` 创建 |
+| `/run/la-manager/` | Unix socket 所在目录，由 systemd 的 `RuntimeDirectory` 创建；socket 对所有用户可读写，反向代理以自己的用户连接 |
+| `/srv/files/` | 默认根目录，首次安装时创建，属主 `la-manager`；卸载和 purge 都不删除 |
+| `/usr/share/doc/la-manager/copyright` | 许可证全文 |
 
 ## 约束
 

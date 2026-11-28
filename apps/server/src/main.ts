@@ -55,8 +55,11 @@ const app = createApp(config, {
   ...(isWebAvailable ? { webDirectory } : {}),
 })
 const { listen } = config.server
+// 反向代理以自己的用户连接 socket，所以 socket 对所有用户可读写，和监听本机 TCP 端口时一样。
 await app.listen(
-  listen.kind === 'socket' ? { path: listen.path } : { host: listen.host, port: listen.port },
+  listen.kind === 'socket'
+    ? { path: listen.path, readableAll: true, writableAll: true }
+    : { host: listen.host, port: listen.port },
 )
 
 for (const signal of ['SIGINT', 'SIGTERM'] as const) {

@@ -1,0 +1,51 @@
+#!/bin/sh
+# deb 维护脚本，由 dpkg 调用。systemd 部分与 dh_installsystemd 生成的片段相同。
+set -e
+
+readonly SERVICE=la-manager.service
+readonly CONFIG=/etc/la-manager/config.toml
+
+if [ "$1" = configure ]; then
+  if ! getent passwd la-manager >/dev/null; then
+    useradd --system --user-group --home-dir /var/lib/la-manager --no-create-home \
+      --shell /usr/sbin/nologin la-manager
+  fi
+  # 配置文件里有密码哈希，只给服务用户读。
+  chown root:la-manager "$CONFIG"
+  chmod 0640 "$CONFIG"
+  # 只在首次安装时建默认根目录：升级时目录不存在，说明部署方已改用别的根目录。
+  if [ -z "$2" ] && [ ! -e /srv/files ]; then
+    install -d -o la-manager -g la-manager -m 0750 /srv/files
+  fi
+fi
+
+if [ "$1" = configure ] || [ "$1" = abort-upgrade ] || [ "$1" = abort-deconfigure ] ||
+  [ "$1" = abort-remove ]; then
+  deb-systemd-helper unmask "$SERVICE" >/dev/null || true
+  # 首次安装时 was-enabled 也为真；部署方手动 disable 过的，升级时保持不启用。
+  if deb-systemd-helper --quiet was-enabled "$SERVICE"; then
+    deb-systemd-helper enable "$SERVICE" >/dev/null || true
+  else
+    deb-systemd-helper update-state "$SERVICE" >/dev/null || true
+  fi
+fi
+
+if [ "$1" = configure ] && [ -d /run/systemd/system ]; then
+  systemctl --system daemon-reload >/dev/null || true
+  # 首次安装不启动：密码为空时无法登录，根目录也要先确认。升级时只重启正在运行的服务。
+  if [ -n "$2" ]; then
+    deb-systemd-invoke try-restart "$SERVICE" >/dev/null || true
+  fi
+fi
+
+if [ "$1" = configure ] && [ -z "$2" ]; then
+  cat <<'MESSAGE'
+
+λ-manager 已安装，服务已设为开机启动，现在还没有运行。
+1. 设置管理员密码：sudo la-manager passwd
+2. 按需修改根目录等配置：/etc/la-manager/config.toml
+   根目录不在 /srv/files 下时，用 sudo systemctl edit la-manager 加上 [Service] ReadWritePaths=<目录>
+3. 启动服务：sudo systemctl start la-manager
+
+MESSAGE
+fi

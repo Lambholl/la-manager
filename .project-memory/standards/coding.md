@@ -42,6 +42,7 @@ tags: [编码规范]
 | 默认导出只用于框架要求的配置文件 | 框架按默认导出读取配置 | `eslint.config.mjs`、`vite.config.ts` 等 |
 | `config.example.toml` 不写说明性注释，只把没有默认值的可选键注释掉列出 | 部署时据此生成用户的配置文件，键名已说明用途，中文注释不适合放进去 | `config.example.toml` |
 | 文档注释由 `jsdoc/require-jsdoc`（`publicOnly`）检查 | 模块外可见的符号都要有文档注释 | TypeScript |
+| deb 维护脚本用 `#!/bin/sh` 和 `set -e`，只用 POSIX sh 语法 | Debian 维护脚本的惯例，与 `dh_installsystemd` 生成的片段一致 | `packaging/deb/` |
 
 ### 依赖
 

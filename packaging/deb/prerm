@@ -1,0 +1,7 @@
+#!/bin/sh
+# deb 维护脚本，由 dpkg 调用。升级时不停服务，由新版本的 postinst 重启。
+set -e
+
+if [ "$1" = remove ] && [ -d /run/systemd/system ]; then
+  deb-systemd-invoke stop la-manager.service >/dev/null || true
+fi

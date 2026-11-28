@@ -15,5 +15,4 @@ tags: [工作包]
 
 | ID | 工作包 | 内容与完成标准 | 依赖 | 状态 |
 | --- | --- | --- | --- | --- |
-| WP-018 | deb 包 | `dpkg-deb` 构建脚本：安装布局、conffile、`postinst`/`prerm`/`postrm`、带加固项的 systemd 单元。完成标准：在 Debian 12、13 以 systemd 为 1 号进程的 docker 容器里通过[验收标准](../testing/acceptance.md)的“deb 包”行 | 无 | planned |
-| WP-019 | 发布工作流 | GitHub Actions 在 `vX.Y.Z` tag 上构建 deb 并创建草稿 Release。完成标准：工作流文件写完，构建步骤在本地跑通 | WP-018 | planned |
+| WP-019 | 发布工作流 | GitHub Actions 在 `vX.Y.Z` tag 上构建 deb 并创建草稿 Release。完成标准：工作流文件写完，构建步骤在本地跑通 | 无 | planned |

@@ -29,6 +29,8 @@ tags: [代码地图]
 | `apps/server/test/` | 后端长期测试 | 只用系统临时目录里的合成数据 |
 | `apps/server/scripts/build.mjs` | 用 esbuild 把后端打成 `apps/server/out/la-manager.mjs` | 无 |
 | `apps/server/scripts/build-executable.mjs` | 用 `@yao-pkg/pkg` 把 `la-manager.mjs` 打成内嵌 Node 24 的 linux-x64 可执行文件 `apps/server/out/la-manager`；入口是 `pnpm build:executable`，会先运行 `build.mjs` | 可执行文件要求 glibc 2.28 及以上 |
+| `scripts/build-deb.mjs` | 把可执行文件、前端构建产物、`config.example.toml`、systemd 单元和维护脚本打成 `release/la-manager-<版本>-linux-amd64.deb`；版本取根目录 `package.json` 的 `version`；入口是 `pnpm build:deb`，会先构建前后端和可执行文件 | 文件权限在脚本里逐个设置，不依赖仓库里的文件权限 |
+| `packaging/deb/` | systemd 单元 `la-manager.service`，维护脚本 `postinst`、`prerm`、`postrm` | 维护脚本用 POSIX sh |
 | `apps/web/src/main.tsx` | 前端入口：读取保存的界面语言和主题并应用到页面，创建接口客户端和上传队列并挂载 `App` | 无 |
 | `apps/web/src/App.tsx` | 根组件：提供界面语言、主题、会话、剪贴板（`files/clipboard-context.ts`，切换页面后仍保留）和上传队列；按地址分派页面（wouter） | 没有公开根目录的访客除登录页外都转到登录页；不能管理回收站的身份打开回收站页时转到登录页 |
 | `apps/web/src/routes.ts` | 页面地址：`/login`、`/browse/<根目录>/<路径>`、`/trash`，以及登录后回到的 `next` 参数 | 浏览页地址逐段编码、逐段解码；`next` 只接受本站以 `/` 开头的路径 |

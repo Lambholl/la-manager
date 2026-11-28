@@ -1,0 +1,20 @@
+[Unit]
+Description=λ-manager file manager
+After=network.target
+
+[Service]
+Type=simple
+User=la-manager
+Group=la-manager
+ExecStart=/usr/lib/la-manager/la-manager
+Restart=on-failure
+RuntimeDirectory=la-manager
+StateDirectory=la-manager
+NoNewPrivileges=yes
+ProtectSystem=strict
+PrivateTmp=yes
+# 根目录要可写。根目录不在这里时用 drop-in 追加，如 systemctl edit la-manager 里写 ReadWritePaths=/data。
+ReadWritePaths=/srv/files
+
+[Install]
+WantedBy=multi-user.target
