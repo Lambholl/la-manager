@@ -1,13 +1,13 @@
 ---
 doc_type: api-contracts
 status: draft
-updated: 2026-11-28
+updated: 2026-11-29
 tags: [接口]
 ---
 
 # 接口
 
-路径常量和请求、响应的 zod schema 在 `apps/shared/src/api/`。出错时响应体为 `{ code, retryAfterSeconds? }`，错误码见 `errorCodeSchema`；时间一律是 Unix 毫秒时间戳。`visitor.allowIndexing` 关闭时所有响应带 `X-Robots-Tag: noindex`。服务进程没有权限读写文件时返回 403 `PERMISSION_DENIED`。读取文本属于权限矩阵的“列目录、预览”操作，访客只能读取公开根目录；新建、改名、移动、复制、删除、保存文本和上传属于“写入”操作，打包下载属于“打包下载”操作，回收站接口属于“回收站”操作，访客都返回 401。
+路径常量和请求、响应的 zod schema 在 `apps/shared/src/api/`。出错时响应体为 `{ code, retryAfterSeconds? }`，错误码见 `errorCodeSchema`；时间一律是 Unix 毫秒时间戳。`visitor.allowIndexing` 关闭时所有响应带 `X-Robots-Tag: noindex`。服务进程没有权限读写文件时返回 403 `PERMISSION_DENIED`；文件被其他程序占用（`EBUSY`，Windows 上常见）时返回 409 `ENTRY_BUSY`；复制符号链接而服务进程不能在目标位置创建链接时返回 403 `SYMLINK_NOT_PERMITTED`。条目名称在服务所在系统上不合法（如 Windows 上含 `:`、`?` 或是设备名）时返回 400 `INVALID_NAME`，前端照 Windows 资源管理器的提示列出不能用的字符；其他路径写法错误返回 400 `INVALID_REQUEST`。读取文本属于权限矩阵的“列目录、预览”操作，访客只能读取公开根目录；新建、改名、移动、复制、删除、保存文本和上传属于“写入”操作，打包下载属于“打包下载”操作，回收站接口属于“回收站”操作，访客都返回 401。
 
 | 接口 | 输入 | 输出 | 错误 | 兼容性要求 |
 | --- | --- | --- | --- | --- |

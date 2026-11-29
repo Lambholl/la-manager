@@ -205,7 +205,7 @@ describe('改名', () => {
       url: '/api/roots/public/rename',
       payload: { path: 'docs/link', name: 'link2' },
     })
-    assert.equal(await readlink(inBase('public', 'docs', 'link2')), 'nested/b.txt')
+    assert.equal(await readlink(inBase('public', 'docs', 'link2')), join('nested', 'b.txt'))
     assert.equal(await readFile(inBase('public', 'docs', 'nested', 'b.txt'), 'utf8'), 'b')
   })
 })
@@ -373,7 +373,7 @@ describe('复制', () => {
     })
     assert.equal(response.json().entry.kind, 'directory')
     assert.equal(await readFile(inBase('private', 'docs', 'nested', 'b.txt'), 'utf8'), 'b')
-    assert.equal(await readlink(inBase('private', 'docs', 'link')), 'nested/b.txt')
+    assert.equal(await readlink(inBase('private', 'docs', 'link')), join('nested', 'b.txt'))
     // .git 被全局规则排除，debug.log 被目标根目录 private 的规则排除。
     assert.equal(await exists(inBase('private', 'docs', '.git')), false)
     assert.equal(await exists(inBase('private', 'docs', 'debug.log')), false)

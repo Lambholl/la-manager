@@ -7,6 +7,7 @@ type RetryErrorCode = 'RATE_LIMITED' | 'LOGIN_RATE_LIMITED'
 // 带等待秒数的两个错误码单独处理，其余错误码都要有文案：新增错误码时类型检查会提示补上。
 const ERROR_MESSAGE_KEYS: Readonly<Record<Exclude<ErrorCode, RetryErrorCode>, MessageKey>> = {
   INVALID_REQUEST: 'errorInvalidRequest',
+  INVALID_NAME: 'errorInvalidName',
   UNAUTHORIZED: 'errorUnauthorized',
   CSRF_REJECTED: 'errorCsrfRejected',
   NOT_FOUND: 'errorNotFound',
@@ -19,6 +20,8 @@ const ERROR_MESSAGE_KEYS: Readonly<Record<Exclude<ErrorCode, RetryErrorCode>, Me
   SOURCE_INSIDE_TARGET: 'errorSourceInsideTarget',
   CONTAINS_EXCLUDED: 'errorContainsExcluded',
   PERMISSION_DENIED: 'errorPermissionDenied',
+  ENTRY_BUSY: 'errorEntryBusy',
+  SYMLINK_NOT_PERMITTED: 'errorSymlinkNotPermitted',
   FILE_TOO_LARGE: 'errorFileTooLarge',
   NOT_TEXT: 'errorNotText',
   FILE_MODIFIED: 'errorFileModified',

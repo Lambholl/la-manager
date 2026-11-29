@@ -232,6 +232,8 @@ export const ja: Messages = {
   editorNoDiagnostics: '診断情報はありません',
 
   errorInvalidRequest: 'リクエストの内容が正しくありません',
+  errorInvalidName:
+    'ファイル名には次の文字は使えません: \\ / : * ? " < > |。末尾をピリオドやスペースにしたり、CON や NUL などの予約名を使ったりすることもできません',
   errorUnauthorized: 'ログインが必要です',
   errorCsrfRejected: 'ページの有効期限が切れました。再読み込みしてからやり直してください',
   errorNotFound: 'ファイルまたはフォルダーが存在しないか、アクセス権がありません',
@@ -244,6 +246,8 @@ export const ja: Messages = {
   errorSourceInsideTarget: '上書きする項目に、移動またはコピー中の項目が含まれています',
   errorContainsExcluded: 'フォルダー内にアクセスできない内容があります',
   errorPermissionDenied: 'サービスにこの場所を読み書きする権限がありません',
+  errorEntryBusy: 'ファイルは他のプログラムで使用中です。閉じてからやり直してください',
+  errorSymlinkNotPermitted: 'サービスにコピー先でシンボリックリンクを作成する権限がありません',
   errorFileTooLarge: 'ファイルがサイズの上限を超えています',
   errorNotText: 'このファイルは UTF-8 テキストではないため編集できません',
   errorFileModified: 'ファイルは開いた後に変更されています',

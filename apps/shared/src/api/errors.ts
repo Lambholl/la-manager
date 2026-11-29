@@ -4,6 +4,8 @@ import { z } from 'zod'
 export const errorCodeSchema = z.enum([
   // 请求参数不符合接口 schema。
   'INVALID_REQUEST',
+  // 文件或文件夹名称不能用于服务所在的系统，如 Windows 上含 `:`、`?`，以点或空格结尾，或是 CON、NUL 等设备名。
+  'INVALID_NAME',
   // 需要登录。
   'UNAUTHORIZED',
   // 写操作缺少 CSRF token 或 token 不匹配。
@@ -28,6 +30,10 @@ export const errorCodeSchema = z.enum([
   'CONTAINS_EXCLUDED',
   // 服务进程没有读写这个位置的权限。
   'PERMISSION_DENIED',
+  // 文件或文件夹正被其他程序使用，暂时不能改名、移动、删除或写入。
+  'ENTRY_BUSY',
+  // 复制符号链接时，服务进程没有在目标位置创建链接的权限。
+  'SYMLINK_NOT_PERMITTED',
   // 文件超过可编辑文本或上传的大小上限，或者上传的一块内容超过约定的大小。
   'FILE_TOO_LARGE',
   // 文件内容不是 UTF-8 文本。

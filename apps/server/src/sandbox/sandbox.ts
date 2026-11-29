@@ -14,8 +14,9 @@ import {
   symlink,
 } from 'node:fs/promises'
 import type { FileHandle } from 'node:fs/promises'
-import { dirname, join, relative, sep } from 'node:path'
+import { basename, dirname, join, relative, sep } from 'node:path'
 import type { Config } from '../config/schema.ts'
+import { platform } from '../platform/index.ts'
 import { SandboxError } from './errors.ts'
 import { ExclusionMatcher } from './exclusion.ts'
 import { assertEntryName, splitRelativePath } from './relative-path.ts'
@@ -86,7 +87,7 @@ export interface UploadFile {
 /** 文件夹里的一个条目。 */
 export interface DirectoryEntry {
   readonly name: string
-  /** 符号链接按目标的类型；FIFO、套接字、设备文件和目标不存在的符号链接为 other。 */
+  /** 符号链接按目标的类型；FIFO、套接字、设备文件、目标不存在的符号链接和读不了属性的条目为 other。 */
   readonly kind: 'file' | 'directory' | 'other'
   readonly isSymlink: boolean
   /** 字节数；kind 为 other 时为 0。 */
@@ -116,7 +117,9 @@ interface DescribedEntry {
 }
 
 function isWithin(parent: string, child: string): boolean {
-  return parent === sep || child === parent || child.startsWith(parent + sep)
+  // 文件系统根（`/`、`D:\`、UNC 共享根）本身以分隔符结尾，不能再加一个。
+  const prefix = parent.endsWith(sep) ? parent : parent + sep
+  return child === parent || child.startsWith(prefix)
 }
 
 function getErrorCode(error: unknown): string | undefined {
@@ -126,6 +129,29 @@ function getErrorCode(error: unknown): string | undefined {
 function isMissing(error: unknown): boolean {
   const code = getErrorCode(error)
   return code === 'ENOENT' || code === 'ENOTDIR'
+}
+
+// Windows 上 pagefile.sys 等被系统独占的文件 lstat 返回 EINVAL 或 EBUSY，没有权限的条目返回 EPERM 或 EACCES。
+function isUnreadableEntry(error: unknown): boolean {
+  const code = getErrorCode(error)
+  return code === 'EINVAL' || code === 'EBUSY' || code === 'EPERM' || code === 'EACCES'
+}
+
+// 与 Linux 上 O_NOFOLLOW 遇到符号链接时的错误相同，调用方不用区分平台。
+function createSymlinkLoopError(path: string): NodeJS.ErrnoException {
+  return Object.assign(new Error(`ELOOP: symbolic link not followed: ${path}`), {
+    code: 'ELOOP',
+    path,
+  })
+}
+
+/** 两个路径的最后一级是否是同一个条目（同一文件系统上的同一个文件标识）。 */
+async function isSameEntry(first: string, second: string): Promise<boolean> {
+  const [firstStats, secondStats] = await Promise.all([
+    lstat(first, { bigint: true }),
+    lstat(second, { bigint: true }),
+  ])
+  return firstStats.dev === secondStats.dev && firstStats.ino === secondStats.ino
 }
 
 function toCrossDeviceError(error: unknown, path: string): unknown {
@@ -184,7 +210,7 @@ export class Sandbox {
    * 解析一个已存在的路径。
    *
    * @param path 相对根目录的路径，写法见 splitRelativePath。
-   * @throws SandboxError UNKNOWN_ROOT、INVALID_PATH、NOT_FOUND、EXCLUDED、OUTSIDE_ROOT。
+   * @throws SandboxError UNKNOWN_ROOT、INVALID_PATH、INVALID_NAME、NOT_FOUND、EXCLUDED、OUTSIDE_ROOT。
    */
   async resolve(rootName: string, path: string): Promise<ResolvedPath> {
     const root = this.#getRoot(rootName)
@@ -193,6 +219,9 @@ export class Sandbox {
     // 响应就和不存在的路径不同了。
     if (segments.length > 1 && root.matcher.isExcluded(segments.slice(0, -1), true)) {
       throw new SandboxError('EXCLUDED', `Excluded: ${rootName}/${path}`)
+    }
+    if (await this.#containsShortNameAlias(root.realPath, segments)) {
+      throw new SandboxError('NOT_FOUND', `Short name alias: ${rootName}/${path}`)
     }
     let realPath: string
     let stats: Stats
@@ -233,7 +262,8 @@ export class Sandbox {
    * @param parentPath 父文件夹相对根目录的路径。
    * @param name 新条目的名称，一个路径段。
    * @param isDirectory 新条目是否为文件夹，决定以 `/` 结尾的排除规则是否匹配。
-   * @throws SandboxError 同 resolveDirectory；名称不合法时为 INVALID_PATH；新位置命中排除规则时为 TARGET_EXCLUDED。
+   * @throws SandboxError 同 resolveDirectory；名称不合法时为 INVALID_PATH 或 INVALID_NAME（同 assertEntryName）；新位置命中排除规则时为 TARGET_EXCLUDED；
+   * 名称是已有条目的 8.3 短名时为 ALREADY_EXISTS。
    */
   async resolveCreateTarget(
     rootName: string,
@@ -243,6 +273,13 @@ export class Sandbox {
   ): Promise<CreateTarget> {
     assertEntryName(name)
     const parent = await this.resolveDirectory(rootName, parentPath)
+    // 短名指向的条目可能被排除（如回收站目录），排除检查只认原名，所以不让短名作为新建位置。
+    if (await this.#containsShortNameAlias(parent.realPath, [name])) {
+      throw new SandboxError(
+        'ALREADY_EXISTS',
+        `Short name alias: ${rootName}/${parentPath}/${name}`,
+      )
+    }
     const segments: readonly string[] = [...parent.segments, name]
     const realPath = join(parent.realPath, name)
     if (this.#isTargetExcluded(this.#getRoot(rootName), segments, realPath, isDirectory)) {
@@ -265,6 +302,9 @@ export class Sandbox {
       throw new SandboxError('INVALID_PATH', `Not an entry: ${rootName}/${path}`)
     }
     const parent = await this.resolveDirectory(rootName, segments.slice(0, -1).join('/'))
+    if (await this.#containsShortNameAlias(parent.realPath, [name])) {
+      throw new SandboxError('NOT_FOUND', `Short name alias: ${rootName}/${path}`)
+    }
     const described = await this.#describe(
       parent.realPath,
       parent.segments,
@@ -317,6 +357,7 @@ export class Sandbox {
   async createFile(target: CreateTarget): Promise<void> {
     let handle: FileHandle
     try {
+      // Windows 没有 O_NOFOLLOW（值为 undefined，按位或后不起作用）；位置上已有链接时 O_EXCL 同样让打开失败。
       handle = await open(
         target.realPath,
         constants.O_WRONLY | constants.O_CREAT | constants.O_EXCL | constants.O_NOFOLLOW,
@@ -328,9 +369,10 @@ export class Sandbox {
   }
 
   /**
-   * 把条目移动到新位置（改名也用它）。条目是符号链接时移动链接本身。
+   * 把条目移动到新位置（改名也用它）。条目是符号链接时移动链接本身。在不区分大小写的文件系统上，
+   * 新位置只是同一条目换了大小写时直接改名。
    *
-   * @throws SandboxError ALREADY_EXISTS：新位置上已有条目；CROSS_DEVICE：新位置在另一个文件系统；
+   * @throws SandboxError ALREADY_EXISTS：新位置上已有另一个条目；CROSS_DEVICE：新位置在另一个文件系统；
    * TARGET_INSIDE_SOURCE：新位置在被移动的文件夹里面。
    */
   async move(source: ResolvedEntry, target: CreateTarget): Promise<void> {
@@ -338,7 +380,7 @@ export class Sandbox {
       throw new SandboxError('TARGET_INSIDE_SOURCE', `Into itself: ${target.realPath}`)
     }
     // rename 会直接替换已有的文件，所以先检查。两步之间新出现的同名文件会被替换。
-    if (await this.exists(target)) {
+    if ((await this.exists(target)) && !(await this.#isCaseOnlyRename(source, target))) {
       throw new SandboxError('ALREADY_EXISTS', `Already exists: ${target.realPath}`)
     }
     try {
@@ -484,7 +526,7 @@ export class Sandbox {
    * 以及 FIFO、套接字和设备文件；符号链接复制链接本身。复制中途出错时，已复制的部分留在新位置。
    *
    * @throws SandboxError ALREADY_EXISTS：新位置上已有条目；TARGET_INSIDE_SOURCE：新位置在被复制的文件夹里面；
-   * NOT_A_FILE：条目是 FIFO、套接字或设备文件。
+   * NOT_A_FILE：条目是 FIFO、套接字或设备文件；SYMLINK_NOT_PERMITTED：要复制符号链接，但服务进程不能在新位置创建链接。
    */
   async copy(source: ResolvedEntry, target: CreateTarget): Promise<void> {
     if (isTargetInsideSource(source, target)) {
@@ -630,7 +672,7 @@ export class Sandbox {
     data: AsyncIterable<Uint8Array>,
     maxBytes: number,
   ): Promise<number> {
-    const handle = await open(file.path, constants.O_WRONLY | constants.O_NOFOLLOW)
+    const handle = await this.#openWithoutFollowing(file.path, constants.O_WRONLY)
     let writtenBytes = 0
     try {
       for await (const chunk of data) {
@@ -676,13 +718,107 @@ export class Sandbox {
   }
 
   async #openRegularFile(file: ResolvedPath, flags: number): Promise<FileHandle> {
-    // O_NONBLOCK：解析后被换成 FIFO 时，打开不会一直等待另一端。
-    const handle = await open(file.realPath, flags | constants.O_NOFOLLOW | constants.O_NONBLOCK)
+    // O_NONBLOCK：解析后被换成 FIFO 时，打开不会一直等待另一端。Windows 的文件系统里没有 FIFO，
+    // constants.O_NONBLOCK 为 undefined，按位或后不起作用。
+    const handle = await this.#openWithoutFollowing(file.realPath, flags | constants.O_NONBLOCK)
     if (!(await handle.stat()).isFile()) {
       await handle.close()
       throw new SandboxError('NOT_A_FILE', `Not a file: ${file.realPath}`)
     }
     return handle
+  }
+
+  // 打开文件，最后一级路径是符号链接或目录联接时以 ELOOP 失败。
+  async #openWithoutFollowing(path: string, flags: number): Promise<FileHandle> {
+    if (platform.hasNoFollowFlag) {
+      return open(path, flags | constants.O_NOFOLLOW)
+    }
+    // 没有 O_NOFOLLOW：先确认最后一级不是链接，打开后再比较文件标识。两步之间路径被换成链接时，
+    // 打开的是链接的目标，文件标识与 lstat 看到的不同。
+    const before = await lstat(path, { bigint: true })
+    if (before.isSymbolicLink()) {
+      throw createSymlinkLoopError(path)
+    }
+    const handle = await open(path, flags)
+    try {
+      const after = await handle.stat({ bigint: true })
+      if (after.dev !== before.dev || after.ino !== before.ino) {
+        throw createSymlinkLoopError(path)
+      }
+    } catch (error) {
+      await handle.close()
+      throw error
+    }
+    return handle
+  }
+
+  // 只在同一文件夹里改大小写时成立：不区分大小写的文件系统上，新位置的 lstat 找到的就是源条目本身。
+  // 名称必须按 Platform.areNamesEqual 相等，否则指向同一个 inode 的硬链接也会被当成同一条目。
+  async #isCaseOnlyRename(source: ResolvedEntry, target: CreateTarget): Promise<boolean> {
+    return (
+      dirname(source.path) === dirname(target.realPath) &&
+      platform.areNamesEqual(basename(source.path), basename(target.realPath)) &&
+      (await isSameEntry(source.path, target.realPath))
+    )
+  }
+
+  /**
+   * 路径段里有没有 8.3 短名：段含 `~`、条目存在，但所在文件夹里没有这个名字（按 Platform.areNamesEqual 比较）。
+   * 只在 Platform.hasShortNameAliases 为 true 时检查。
+   *
+   * @param basePath 第一段所在文件夹的真实路径。
+   */
+  async #containsShortNameAlias(basePath: string, segments: readonly string[]): Promise<boolean> {
+    if (!platform.hasShortNameAliases) {
+      return false
+    }
+    for (const [index, segment] of segments.entries()) {
+      if (!segment.includes('~')) {
+        continue
+      }
+      const directoryPath = join(basePath, ...segments.slice(0, index))
+      let names: string[]
+      try {
+        await lstat(join(directoryPath, segment))
+        names = await readdir(directoryPath)
+      } catch (error) {
+        // 不存在的路径交给后面的解析报 NOT_FOUND，或作为新建位置。
+        if (isMissing(error)) {
+          return false
+        }
+        throw error
+      }
+      if (!names.some((name) => platform.areNamesEqual(name, segment))) {
+        return true
+      }
+    }
+    return false
+  }
+
+  // 复制链接本身。Windows 上创建符号链接要按目标类型指定 file 或 dir，其他系统忽略类型。
+  async #copySymlink(linkPath: string, targetPath: string, isDirectory: boolean): Promise<void> {
+    const linkTarget = await readlink(linkPath)
+    try {
+      await symlink(linkTarget, targetPath, isDirectory ? 'dir' : 'file')
+      return
+    } catch (error) {
+      if (getErrorCode(error) !== 'EPERM') {
+        throw error
+      }
+    }
+    // Windows 上没有创建符号链接的权限（未开启开发者模式且不是管理员）时，指向文件夹的链接改用目录联接，
+    // 它不需要特权；Node 把相对路径的目标换算成相对链接所在文件夹的绝对路径。
+    if (isDirectory) {
+      try {
+        await symlink(linkTarget, targetPath, 'junction')
+        return
+      } catch (error) {
+        if (getErrorCode(error) !== 'EPERM') {
+          throw error
+        }
+      }
+    }
+    throw new SandboxError('SYMLINK_NOT_PERMITTED', `Cannot create symbolic link: ${targetPath}`)
   }
 
   async #copyEntry(
@@ -695,7 +831,7 @@ export class Sandbox {
   ): Promise<void> {
     const { entry } = source
     if (entry.isSymlink) {
-      await symlink(await readlink(source.path), targetPath)
+      await this.#copySymlink(source.path, targetPath, entry.kind === 'directory')
       return
     }
     if (entry.kind === 'file') {
@@ -970,6 +1106,15 @@ export class Sandbox {
       // 读目录和读条目之间条目被删掉了。
       if (isMissing(error)) {
         return null
+      }
+      // 读不了属性的条目照常列出，不让整个文件夹列不出来；它的类型和真实路径都不知道，只按请求路径检查排除。
+      if (isUnreadableEntry(error)) {
+        return root.matcher.isExcluded(segments, false)
+          ? null
+          : {
+              entry: { name, kind: 'other', isSymlink: false, size: 0, modifiedAtMs: 0 },
+              realPath: entryPath,
+            }
       }
       throw error
     }

@@ -32,7 +32,7 @@ tags: [架构]
 | `apps/server/src/sandbox` | 路径沙箱：把“根目录名 + 相对路径”解析成真实路径，确认在根目录内且不命中排除规则（REQ-015） | 唯一允许用用户输入的路径调用 `node:fs` 的模块；见 [ADR-0006](../decisions/ADR-0006-file-access-boundary.md) |
 | `apps/server/src/files` | 列目录、上传、下载、复制、移动、回收站、打包下载 | 文件路径只从路径沙箱取得 |
 | `apps/server/src/routes` | HTTP 路由，组合上面各模块 | 只返回错误码和参数，不返回界面文字 |
-| `apps/server/src/platform` | 与操作系统相关的值：默认配置文件和前端目录、关闭信号、能否监听 Unix socket、启动失败时是否等待回车；Linux（`linux.ts`）和 Windows（`win32.ts`）两份实现，`index.ts` 按 `process.platform` 选出。路径沙箱的 Windows 规则需要的值（`O_NOFOLLOW`、条目名称校验、内部目录名比较）由 WP-022 加入 | 只放值和纯函数，不对用户路径调用 `node:fs`，这类分支留在路径沙箱；其他模块不直接判断 `process.platform` |
+| `apps/server/src/platform` | 与操作系统相关的值和纯函数：默认配置文件和前端目录、关闭信号、能否监听 Unix socket、启动失败时是否等待回车，以及路径沙箱用的有无 `O_NOFOLLOW`、有无 8.3 短名、条目名称校验和名称比较；Linux（`linux.ts`）和 Windows（`win32.ts`）两份实现，`index.ts` 按 `process.platform` 选出 | 只放值和纯函数，不对用户路径调用 `node:fs`，这类分支留在路径沙箱；其他模块不直接判断 `process.platform` |
 | `apps/web` | React 界面：主题、文件列表、预览、编辑器、语言包 | 只通过 `/api/` 与后端通信；见 [ADR-0003](../decisions/ADR-0003-ui-headless-components-and-editor.md) |
 
 ## 安装布局

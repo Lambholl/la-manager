@@ -26,7 +26,7 @@ tags: [代码地图]
 | `apps/server/src/app.ts` | 创建 Fastify 实例并注册路由；给了前端目录时，页面地址回退到 `index.html` | 无 |
 | `apps/server/src/frontend/` | 前端构建产物：`/assets/` 下的资源（长期缓存）和页面地址回退的 `index.html`（每次确认新版本） | `/api/`、`/f/`、`/dl/`、`/assets/` 下找不到时仍返回 JSON 404；本目录可以导入 `node:fs`（ESLint 登记的例外） |
 | `apps/server/src/config/` | 配置文件的结构（zod）、读取，以及 `passwd` 改写 `passwordHash` | 配置键名改动时同步 `config.example.toml`；本目录可以导入 `node:fs`（ESLint 登记的例外） |
-| `apps/server/src/sandbox/` | 路径沙箱：根目录名加相对路径解析成真实路径，检查越界和排除规则，列目录、遍历子孙条目，读写文件，新建、移动、复制、删除条目，回收站（存储格式在 `trash.ts`），上传的临时文件（`uploads.ts`） | 根目录内的文件系统访问都经过 `Sandbox`；本目录是 `apps/server/src` 里唯一可以导入 `node:fs` 的业务目录 |
+| `apps/server/src/sandbox/` | 路径沙箱：根目录名加相对路径解析成真实路径，检查越界和排除规则，列目录、遍历子孙条目，读写文件，新建、移动、复制、删除条目，回收站（存储格式在 `trash.ts`），上传的临时文件（`uploads.ts`） | 根目录内的文件系统访问都经过 `Sandbox`；Windows 上的规则（名称校验、代替 `O_NOFOLLOW` 的打开方式、8.3 短名、复制链接的类型）按 `platform` 的值分支，见 ADR-0008 第 6 节；本目录是 `apps/server/src` 里唯一可以导入 `node:fs` 的业务目录 |
 | `apps/server/test/` | 后端长期测试 | 只用系统临时目录里的合成数据 |
 | `apps/server/scripts/build.mjs` | 用 esbuild 把后端打成 `apps/server/out/la-manager.mjs` | 无 |
 | `apps/server/scripts/build-executable.mjs` | 用 `@yao-pkg/pkg` 把 `la-manager.mjs` 打成内嵌 Node 24 的 linux-x64 可执行文件 `apps/server/out/la-manager`；入口是 `pnpm build:executable`，会先运行 `build.mjs` | 可执行文件要求 glibc 2.28 及以上 |

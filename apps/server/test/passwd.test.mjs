@@ -39,19 +39,23 @@ test('没有 [auth] 表时报错', () => {
   assert.throws(() => replacePasswordHash('[server]\n', HASH), { name: 'ConfigError' })
 })
 
-test('写入配置文件时保留原文件权限', async () => {
-  const directory = await mkdtemp(join(tmpdir(), 'la-manager-passwd-'))
-  try {
-    const path = join(directory, 'config.toml')
-    await writeFile(path, 'old')
-    await chmod(path, 0o640)
-    await writeConfigText(path, 'new')
-    assert.equal(await readFile(path, 'utf8'), 'new')
-    assert.equal((await stat(path)).mode & 0o777, 0o640)
-  } finally {
-    await rm(directory, { recursive: true, force: true })
-  }
-})
+test(
+  '写入配置文件时保留原文件权限',
+  { skip: process.platform === 'win32' && 'Windows 没有 Unix 权限位' },
+  async () => {
+    const directory = await mkdtemp(join(tmpdir(), 'la-manager-passwd-'))
+    try {
+      const path = join(directory, 'config.toml')
+      await writeFile(path, 'old')
+      await chmod(path, 0o640)
+      await writeConfigText(path, 'new')
+      assert.equal(await readFile(path, 'utf8'), 'new')
+      assert.equal((await stat(path)).mode & 0o777, 0o640)
+    } finally {
+      await rm(directory, { recursive: true, force: true })
+    }
+  },
+)
 
 test('密码哈希只匹配原密码', async () => {
   const hash = await hashPassword('secret')

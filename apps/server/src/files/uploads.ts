@@ -64,7 +64,7 @@ export class UploadManager {
    *
    * @returns 这次上传的 id。
    * @throws HttpError 413 FILE_TOO_LARGE：size 超过 maxFileBytes。
-   * @throws SandboxError 同 ensureDirectories 和 Sandbox.resolveCreateTarget；name 不是合法的相对路径时为 INVALID_PATH；
+   * @throws SandboxError 同 ensureDirectories 和 Sandbox.resolveCreateTarget；name 不是合法的相对路径时为 INVALID_PATH 或 INVALID_NAME（同 splitRelativePath）；
    * onConflict 为 fail 且目标位置已有条目时为 ALREADY_EXISTS；同 Sandbox.createUpload。
    */
   async start(options: StartUploadOptions): Promise<string> {

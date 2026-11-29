@@ -21,10 +21,10 @@ tags: [测试规范]
 | --- | --- |
 | 验证要回答的问题 | 功能是否按当前需求工作；访问会不会越出根目录；用户文件会不会丢失或写坏 |
 | 相关测试入口 | `pnpm test`：各包的 Node 测试 |
-| CI | `.github/workflows/ci.yml`：推送分支和提 PR 时跑 `pnpm check` 和 `pnpm test` |
+| CI | `.github/workflows/ci.yml`：推送分支和提 PR 时在 `ubuntu-22.04` 上跑 `pnpm check` 和 `pnpm test`，在 `windows-latest` 上跑 `pnpm test` |
 | 全量测试入口 | `pnpm test` 加[验收标准](../testing/acceptance.md)中的 deb 包验收；`pnpm check` 不跑测试 |
 | 测试运行器 | Node 内置测试器加类型擦除 |
-| 测试文件命名 | 各包 `test/` 下的 `*.test.mjs` |
+| 测试文件命名 | 各包 `test/` 下的 `*.test.mjs`；只适用于 Windows 的用例放在 `apps/server/test/sandbox-windows.test.mjs`，其他系统上跳过 |
 
 ## 长期测试的取舍
 

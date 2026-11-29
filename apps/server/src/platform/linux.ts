@@ -8,4 +8,8 @@ export const linuxPlatform: Platform = {
   canListenOnUnixSocket: true,
   // systemd 下没有终端；在终端里运行时报错本来就留在屏幕上。
   shouldPauseOnStartupError: false,
+  hasNoFollowFlag: true,
+  hasShortNameAliases: false,
+  isEntryNameAllowed: () => true,
+  areNamesEqual: (first, second) => first === second,
 }

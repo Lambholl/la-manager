@@ -225,6 +225,8 @@ export const zh = {
   editorNoDiagnostics: '没有诊断信息',
 
   errorInvalidRequest: '请求的内容不正确',
+  errorInvalidName:
+    '文件名不能包含下列任何字符：\\ / : * ? " < > |，不能以点或空格结尾，也不能是 CON、NUL 等系统保留名称',
   errorUnauthorized: '需要先登录',
   errorCsrfRejected: '页面已过期，请刷新后再试',
   errorNotFound: '文件或文件夹不存在，或者没有权限访问',
@@ -237,6 +239,8 @@ export const zh = {
   errorSourceInsideTarget: '要覆盖的项目包含正在移动或复制的项目',
   errorContainsExcluded: '文件夹里有不允许访问的内容',
   errorPermissionDenied: '服务没有读写这个位置的权限',
+  errorEntryBusy: '文件正被其他程序使用，请关闭后重试',
+  errorSymlinkNotPermitted: '服务没有在目标位置创建符号链接的权限',
   errorFileTooLarge: '文件超过了大小上限',
   errorNotText: '这个文件不是 UTF-8 文本，不能编辑',
   errorFileModified: '文件在打开后被修改过',

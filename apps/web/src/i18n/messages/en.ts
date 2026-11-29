@@ -239,6 +239,8 @@ export const en: Messages = {
   editorNoDiagnostics: 'No diagnostics',
 
   errorInvalidRequest: 'The request is not valid',
+  errorInvalidName:
+    "A file name can't contain any of the following characters: \\ / : * ? \" < > |. It also can't end with a period or space, or be a reserved name such as CON or NUL",
   errorUnauthorized: 'You need to log in',
   errorCsrfRejected: 'This page has expired. Reload it and try again',
   errorNotFound: 'The file or folder does not exist, or you do not have access to it',
@@ -251,6 +253,9 @@ export const en: Messages = {
   errorSourceInsideTarget: 'The item to overwrite contains the item being moved or copied',
   errorContainsExcluded: 'The folder contains items that are not accessible',
   errorPermissionDenied: 'The service does not have permission to read or write this location',
+  errorEntryBusy: 'The file is in use by another program. Close it and try again',
+  errorSymlinkNotPermitted:
+    'The service does not have permission to create symbolic links at the destination',
   errorFileTooLarge: 'The file exceeds the size limit',
   errorNotText: 'This file is not UTF-8 text and cannot be edited',
   errorFileModified: 'The file has changed since it was opened',

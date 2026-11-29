@@ -95,7 +95,10 @@ before(async () => {
   await writeFile(join(base, 'public', 'docs', 'a.txt'), 'alpha')
   await writeFile(join(base, 'public', 'docs', '中文.txt'), '内容')
   await writeFile(join(base, 'public', 'docs', '.git', 'config'), 'secret')
-  await run('mkfifo', [join(base, 'public', 'docs', 'pipe')])
+  // Windows 的文件系统里没有 FIFO。
+  if (process.platform !== 'win32') {
+    await run('mkfifo', [join(base, 'public', 'docs', 'pipe')])
+  }
   await writeFile(join(base, 'private', 'x.txt'), 'x')
 })
 
