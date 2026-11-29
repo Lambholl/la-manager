@@ -69,7 +69,7 @@
 
 ## 配置说明
 
-默认读取 `/etc/la-manager/config.toml`（`0640`，`root:la-manager`），也可通过环境变量 `LA_MANAGER_CONFIG` 指定路径。修改后需重启 `la-manager`。完整模板见 [config.example.toml](config.example.toml)。
+默认读取 `/etc/la-manager/config.toml`（`0640`，`root:la-manager`）。要使用其他配置文件，可以加参数 `-c <路径>`（`passwd` 同样适用，如 `la-manager -c ./config.toml passwd`），或设置环境变量 `LA_MANAGER_CONFIG`；两者都有时以 `-c` 为准。`server.dataDir` 和 `[[roots]].path` 写相对路径时，从配置文件所在目录算起。修改后需重启 `la-manager`。完整模板见 [config.example.toml](config.example.toml)。
 
 ### 顶层配置与 `[server]`
 
@@ -80,7 +80,7 @@
 | `server.listen` | 必填 | `unix:/绝对路径`、`主机:端口` 或 `[IPv6]:端口`。Unix 套接字会以 `0666` 权限创建 |
 | `server.trustedProxies` | `[]` | IP 或 CIDR（`地址/前缀`），仅可信来源会读取 `X-Forwarded-For` 与 `X-Forwarded-Proto`（示例为 `["127.0.0.1", "::1"]`）；Unix 套接字始终受信任 |
 | `server.publicUrl` | 未设置 | 完整 URL（`https://files.example.com`），用于覆盖自动推导的 `/dl/...` 下载链接前缀 |
-| `server.dataDir` | 必填 | 绝对路径，存放自动生成的 `session.key` 与 `download-link.key`（示例为 `/var/lib/la-manager`） |
+| `server.dataDir` | 必填 | 目录，存放自动生成的 `session.key` 与 `download-link.key`（示例为 `/var/lib/la-manager`） |
 | `server.allowHttpLogin` | `false` | 为 `true` 时不附加 Cookie 的 `Secure` 标记，仅用于本地纯 HTTP 测试 |
 
 ### `[auth]`、`[trash]`、`[visitor]`、`[downloadLinks]`、`[editor]`、`[upload]`
@@ -105,7 +105,7 @@
 | 配置项 | 默认值 | 格式与说明 |
 | --- | --- | --- |
 | `name` | 必填 | 唯一名称，匹配 `^[A-Za-z0-9][A-Za-z0-9._-]*$`（用于 `/browse/<name>` 与 `/f/<name>/...`） |
-| `path` | 必填 | 目录绝对路径 |
+| `path` | 必填 | 目录路径 |
 | `isPublic` | `false` | 允许未登录访客只读访问并启用 `/f/<name>/<路径>` 直链 |
 | `exclude` | `[]` | 当前根目录的 `.gitignore` 排除规则（与顶层 `exclude` 合并生效） |
 

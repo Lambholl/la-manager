@@ -69,7 +69,7 @@ Download `la-manager-<version>-linux-amd64.deb` from [GitHub Releases](https://g
 
 ## Configuration
 
-Reads `/etc/la-manager/config.toml` (`0640`, `root:la-manager`) or `LA_MANAGER_CONFIG`. Restart `la-manager` after edits. Template: [config.example.toml](config.example.toml).
+Reads `/etc/la-manager/config.toml` (`0640`, `root:la-manager`). To use another file, pass `-c <path>` (also works with `passwd`, e.g. `la-manager -c ./config.toml passwd`) or set `LA_MANAGER_CONFIG`; `-c` takes precedence. Relative paths in `server.dataDir` and `[[roots]].path` are resolved from the config file's directory. Restart `la-manager` after edits. Template: [config.example.toml](config.example.toml).
 
 ### Top-level & `[server]`
 
@@ -80,7 +80,7 @@ Reads `/etc/la-manager/config.toml` (`0640`, `root:la-manager`) or `LA_MANAGER_C
 | `server.listen` | required | `unix:/abs/path`, `host:port`, or `[IPv6]:port`. Unix sockets are created mode `0666` |
 | `server.trustedProxies` | `[]` | IP or CIDR (`addr/prefix`); required to trust `X-Forwarded-For` and `X-Forwarded-Proto` (`["127.0.0.1", "::1"]` in example). Unix socket peers are always trusted |
 | `server.publicUrl` | unset | Valid URL (`https://files.example.com`); overrides `Host` / `X-Forwarded-Proto` when generating `/dl/...` links |
-| `server.dataDir` | required | Absolute path storing auto-generated `session.key` and `download-link.key` (`/var/lib/la-manager` in example) |
+| `server.dataDir` | required | Directory storing auto-generated `session.key` and `download-link.key` (`/var/lib/la-manager` in example) |
 | `server.allowHttpLogin` | `false` | Omits `Secure` cookie attribute for plain-HTTP local testing |
 
 ### `[auth]`, `[trash]`, `[visitor]`, `[downloadLinks]`, `[editor]`, `[upload]`
@@ -105,7 +105,7 @@ At least one entry is required.
 | Key | Default | Format / Behavior |
 | --- | --- | --- |
 | `name` | required | Unique string matching `^[A-Za-z0-9][A-Za-z0-9._-]*$` (used in `/browse/<name>` and `/f/<name>/...`) |
-| `path` | required | Absolute directory path |
+| `path` | required | Directory path |
 | `isPublic` | `false` | Enables unauthenticated read-only access and direct links (`/f/<name>/<path>`) |
 | `exclude` | `[]` | `.gitignore` patterns merged with top-level `exclude` |
 

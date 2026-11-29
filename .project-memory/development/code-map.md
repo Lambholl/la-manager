@@ -1,7 +1,7 @@
 ---
 doc_type: code-map
 status: active
-updated: 2026-11-28
+updated: 2026-11-29
 tags: [代码地图]
 ---
 
@@ -21,7 +21,8 @@ tags: [代码地图]
 | `apps/server/src/files/` | 不碰文件系统的文件操作逻辑：同名冲突的处理和编号名称、按配置选择删除方式、逐级新建文件夹、文本解码和内容版本标识、HTTP Range 解析、Content-Type 和 Content-Disposition、进行中上传的管理（`uploads.ts`）、zip 写入（`zip.ts`）和打包条目的列出（`archive.ts`） | 文件系统访问交给 `Sandbox` |
 | `apps/server/src/request-limiter.ts` | 按 IP 限制请求次数（访客搜索，以后的访客打包下载） | 无 |
 | `apps/server/src/data-dir/` | 数据目录里的密钥文件：读取或生成，作废下载链接时替换 | 可以导入 `node:fs`（ESLint 登记的例外） |
-| `apps/server/src/cli/` | 子命令（`passwd`） | 输出给管理员看的中文 |
+| `apps/server/src/cli/` | 命令行解析（`command-line.ts`：`[-c <配置文件>] [passwd]`）和子命令（`passwd`） | 命令行报错是给管理员看的中文；`passwd` 的提示按 `LC_ALL`、`LANG` 选语言，默认英语 |
+| `apps/server/src/platform/` | 与操作系统相关的值：`platform.ts` 定义接口，`linux.ts`、`win32.ts` 两份实现，其他模块从 `index.ts` 导入 `platform` | 只放值和纯函数；Windows 的默认路径按 `process.execPath` 所在目录计算 |
 | `apps/server/src/app.ts` | 创建 Fastify 实例并注册路由；给了前端目录时，页面地址回退到 `index.html` | 无 |
 | `apps/server/src/frontend/` | 前端构建产物：`/assets/` 下的资源（长期缓存）和页面地址回退的 `index.html`（每次确认新版本） | `/api/`、`/f/`、`/dl/`、`/assets/` 下找不到时仍返回 JSON 404；本目录可以导入 `node:fs`（ESLint 登记的例外） |
 | `apps/server/src/config/` | 配置文件的结构（zod）、读取，以及 `passwd` 改写 `passwordHash` | 配置键名改动时同步 `config.example.toml`；本目录可以导入 `node:fs`（ESLint 登记的例外） |

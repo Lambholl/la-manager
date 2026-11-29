@@ -14,6 +14,7 @@
     "dev:seed": "node scripts/seed-dev-files.mjs",
     "build": "pnpm -r build",
     "build:executable": "pnpm --filter @la-manager/server build:executable",
+    "build:executable:win": "pnpm --filter @la-manager/server build:executable:win",
     "build:deb": "pnpm build && pnpm build:executable && node scripts/build-deb.mjs",
     "check": "pnpm typecheck && pnpm lint && pnpm build && node scripts/check-dependency-specs.mjs && node scripts/check-text.mjs && prettier . --check --cache",
     "format": "eslint . --cache --fix && prettier . --write --cache",

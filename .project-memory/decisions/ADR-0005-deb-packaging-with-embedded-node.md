@@ -1,7 +1,7 @@
 ---
 doc_type: adr
 status: accepted
-updated: 2026-11-27
+updated: 2026-11-29
 tags: [决定, 打包, 发布, deb]
 ---
 
@@ -38,7 +38,7 @@ accepted
 3. `/etc/la-manager/config.toml` 登记为 conffile，内容是 `config.example.toml`，升级不覆盖修改过的配置。
 4. 维护脚本：`postinst` 创建系统用户 `la-manager`，把配置文件改为 `root:la-manager`、0640；首次安装时创建默认根目录 `/srv/files`（已存在时不动），启用服务但不启动，最后提示用 `la-manager passwd` 设置密码、按需改根目录后再启动服务；升级时只重启正在运行的服务，部署方停用过的服务保持停用。`prerm` 在卸载时停止服务；`postrm purge` 删除配置、数据目录和系统用户，根目录不动。systemd 部分沿用 `dh_installsystemd` 生成的片段。
 5. systemd 单元以 `la-manager` 用户运行，开启 `NoNewPrivileges`、`ProtectSystem=strict`、`PrivateTmp`，可写路径只有数据目录（`StateDirectory`）和默认根目录 `/srv/files`（`ReadWritePaths`），部署方用 drop-in 增加根目录。
-6. 发布：在 `master` 的提交上打 `vX.Y.Z` tag，GitHub Actions 在 `ubuntu-22.04` 上先调用推送检查的工作流跑 `pnpm check`、`pnpm test`，通过后构建并创建草稿 Release，产物命名 `la-manager-<版本>-linux-amd64.deb`。工作流引用的 action 固定到提交哈希。
+6. 发布：在 `master` 的提交上打 `vX.Y.Z` tag，GitHub Actions 在 `ubuntu-22.04` 上先调用推送检查的工作流跑 `pnpm check`、`pnpm test`，通过后构建并创建草稿 Release，产物命名 `la-manager-<版本>-linux-amd64.deb`。工作流引用的 action 固定到提交哈希。同一个 tag 还构建 Windows 便携 zip，见 [ADR-0008](ADR-0008-windows-portable-build.md) 第 7 节。
 
 ## 理由
 

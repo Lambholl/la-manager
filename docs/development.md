@@ -66,6 +66,7 @@ pnpm dev
 | 检查与测试 | `pnpm test` | 运行各包 `test/` 下的 `*.test.mjs` 自动化测试 |
 | 构建与打包 | `pnpm build` | 构建前端静态资源与后端单文件 bundle |
 | 构建与打包 | `pnpm build:executable` | 构建后端内嵌 Node 24 的 `linux-x64` 可执行文件 |
+| 构建与打包 | `pnpm build:executable:win` | 构建后端内嵌 Node 24 的 `win-x64` 可执行文件 |
 | 构建与打包 | `pnpm build:deb` | 依次构建前后端和可执行文件，生成 amd64 deb 安装包 |
 
 可用 `pnpm --filter @la-manager/<包名> <脚本>`（如 `server`、`web`、`shared`）单独运行某个工作区包的 `typecheck`、`test` 或 `build`。`pnpm check` 不包含 `pnpm test`。
@@ -116,26 +117,26 @@ pnpm dev
 
 | 变量 | 默认值 | 说明 |
 | --- | --- | --- |
-| `LA_MANAGER_CONFIG` | `/etc/la-manager/config.toml` | 配置文件路径；`pnpm dev` 与 `pnpm dev:passwd` 设为 `dev.local/config.toml` |
-| `LA_MANAGER_WEB_DIR` | `/usr/lib/la-manager/web` | 前端静态资源目录；`pnpm dev` 设为 `apps/web/dist`；若目录中无 `index.html`，后端只提供接口、文件链接与 `/robots.txt` |
+| `LA_MANAGER_CONFIG` | Linux：`/etc/la-manager/config.toml`；Windows：可执行文件所在目录的 `config.toml` | 配置文件路径，命令行参数 `-c` 优先于它；`pnpm dev` 与 `pnpm dev:passwd` 设为 `dev.local/config.toml` |
+| `LA_MANAGER_WEB_DIR` | Linux：`/usr/lib/la-manager/web`；Windows：可执行文件所在目录的 `web\` | 前端静态资源目录；`pnpm dev` 设为 `apps/web/dist`；若目录中无 `index.html`，后端只提供接口、文件链接与 `/robots.txt` |
 | `LA_MANAGER_DEV_API` | `http://127.0.0.1:8080` | Vite 开发服务器代理后端接口与文件链接的目标地址 |
 | `LA_MANAGER_VERSION` | `0.0.0` | `pnpm build:deb` 写入包元数据与文件名的版本号，格式须为 `X.Y.Z` |
 | `LC_ALL` / `LC_MESSAGES` / `LANG` | 回退英语 | 控制 `passwd` 子命令输出语言与 deb 首次安装提示语言（支持 `zh`、`ja`，其余回退 `en`；`postinst` 在三者均为空时再读取 `/etc/default/locale`） |
 
 ### 命令行子命令
 
-可执行文件与后端入口（`apps/server/src/main.ts`）接受一个可选子命令：
+可执行文件与后端入口（`apps/server/src/main.ts`）的用法是 `la-manager [-c <配置文件>] [passwd]`。`-c` 可以写在子命令前后，相对路径按当前目录换算；配置文件里 `server.dataDir` 和 `[[roots]].path` 的相对路径按配置文件所在目录换算。默认路径和关闭信号由 `apps/server/src/platform/` 按操作系统给出。
 
-- 无参数：校验配置文件、初始化路径沙箱、清理上次运行遗留的未完成上传临时文件后，启动 HTTP 服务（监听 `SIGINT` / `SIGTERM` 优雅关闭）。
+- 无子命令：校验配置文件、初始化路径沙箱、清理上次运行遗留的未完成上传临时文件后，启动 HTTP 服务。Linux 上收到 `SIGINT` / `SIGTERM`、Windows 上收到 `SIGINT`（Ctrl+C）/ `SIGBREAK`（Ctrl+Break）/ `SIGHUP`（关闭控制台窗口）时正常关闭。Windows 上启动失败且标准输入是终端时，打印报错后等待回车再退出。
 - `passwd`：先完整校验配置文件，再读取新密码并将 scrypt 哈希写入 `[auth].passwordHash`。标准输入为终端时隐藏回显并要求两次输入一致；非终端（如管道）时读取第一行。更新密码会使既有登录会话全部失效，需重启服务生效。
-- 其它未知子命令：输出错误到标准错误并以退出码 `2` 退出。
+- 未知的子命令或选项：输出错误到标准错误并以退出码 `2` 退出。
 
 ### 配置文件与数据目录
 
 - 全部配置键名、格式与默认值由 `apps/server/src/config/schema.ts` 校验，完整键清单见 [config.example.toml](../config.example.toml)。修改配置结构时须同步更新 `config.example.toml`；按项目约定，`config.example.toml` 不写说明性注释，仅注释掉无默认值的可选键（`server.publicUrl`、`upload.maxFileSizeMiB`）。
 - 后端只在启动时读取一次配置文件。修改 `dev.local/config.toml`、`/etc/la-manager/config.toml` 或执行 `passwd` 后，必须重启服务才生效。
 - `server.dataDir` 存放自动生成的 32 字节密钥文件 `session.key` 与 `download-link.key`。在界面触发“作废全部下载链接”会重新生成 `download-link.key`；删除 `session.key` 会在下次启动时重建并使现有会话失效。
-- `server.listen` 使用 `unix:/绝对路径` 时，后端以 `0666` 权限创建套接字，供运行反向代理的系统用户直接连接。
+- `server.listen` 使用 `unix:/绝对路径` 时，后端以 `0666` 权限创建套接字，供运行反向代理的系统用户直接连接。Windows 上只能监听 TCP 地址，写 `unix:` 时配置校验失败。
 
 ## 构建与 deb 打包
 
@@ -145,6 +146,7 @@ pnpm dev
 | --- | --- | --- |
 | `pnpm build` | `apps/server/out/la-manager.mjs`、`apps/web/dist/` | 后端通过 esbuild 打成单文件 ESM（目标 `node22`）；前端通过 Vite 构建，并将 `pdfjs-dist` 的 `cmaps`、`standard_fonts`、`wasm`、`iccs` 复制到 `assets/pdfjs-<版本>/` |
 | `pnpm build:executable` | `apps/server/out/la-manager` | 先构建 `la-manager.mjs`，再用 `@yao-pkg/pkg` 打成内嵌 Node 24 的 `linux-x64` 可执行文件 |
+| `pnpm build:executable:win` | `apps/server/out/la-manager.exe` | 同上，目标为 `win-x64`；默认读取可执行文件所在目录的 `config.toml` 和 `web\` |
 | `pnpm build:deb` | `release/la-manager-<版本>-linux-amd64.deb` | 先构建前后端与可执行文件，再由 [scripts/build-deb.mjs](../scripts/build-deb.mjs) 通过 `dpkg-deb` 打包 |
 
 单独运行构建产物时示例：
@@ -157,7 +159,7 @@ LA_MANAGER_CONFIG=./dev.local/config.toml LA_MANAGER_WEB_DIR=./apps/web/dist ./a
 关于 `@yao-pkg/pkg` 可执行文件：
 
 - 打包参数固定使用 `--no-bytecode --public`（源码形式打包）：在 Node 24 基础二进制上使用 V8 字节码会在生成错误堆栈时崩溃。
-- 首次运行 `pnpm build:executable` 时，`pkg-fetch` 会从 GitHub 下载约 75 MB 的 Node 24 基础二进制并缓存在 `~/.pkg-cache/`。
+- 两个目标都可以在任一系统上交叉打包。每个目标首次打包时，`pkg-fetch` 会从 GitHub 下载对应的 Node 24 基础二进制（约 75 MB 至 95 MB）并缓存在 `~/.pkg-cache/`。
 - 内嵌 Node 仅包含英文区域数据，因此后端代码不能依赖系统区域数据的排序或日期格式化接口；显示排序和日期格式由前端固定处理。
 - 可执行文件要求目标系统具备 `glibc >= 2.28`（deb 包在 `ubuntu-22.04` 构建，兼容 Debian 12 及以上、Ubuntu 22.04 及以上）。
 

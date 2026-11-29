@@ -1,7 +1,7 @@
 ---
 doc_type: architecture
 status: active
-updated: 2026-11-28
+updated: 2026-11-29
 tags: [架构]
 ---
 
@@ -27,12 +27,12 @@ tags: [架构]
 | 模块 | 职责 | 边界 |
 | --- | --- | --- |
 | `apps/shared` | 接口的 zod schema 和类型、错误码、权限矩阵、路径段处理等纯逻辑 | 只用纯 TypeScript，不依赖 React、DOM、Node API |
-| `apps/server/src/config` | 读取并校验配置文件：环境变量 `LA_MANAGER_CONFIG` 指定路径，默认 `/etc/la-manager/config.toml`；全部配置键和默认值见仓库根目录的 `config.example.toml` | 配置只在启动时读取一次；`passwd` 子命令改写配置文件 |
+| `apps/server/src/config` | 读取并校验配置文件：路径依次取命令行 `-c`、环境变量 `LA_MANAGER_CONFIG`、平台层的默认路径；`server.dataDir` 和 `roots[].path` 的相对路径按配置文件所在目录换算；全部配置键和默认值见仓库根目录的 `config.example.toml` | 配置只在启动时读取一次；`passwd` 子命令改写配置文件 |
 | `apps/server/src/auth` | 密码校验（scrypt）、加密 cookie 会话、CSRF、登录限流和失败日志、身份判断、按权限矩阵授权、下载链接签名与校验 | 见 [ADR-0004](../decisions/ADR-0004-single-user-auth-without-database.md) |
 | `apps/server/src/sandbox` | 路径沙箱：把“根目录名 + 相对路径”解析成真实路径，确认在根目录内且不命中排除规则（REQ-015） | 唯一允许用用户输入的路径调用 `node:fs` 的模块；见 [ADR-0006](../decisions/ADR-0006-file-access-boundary.md) |
 | `apps/server/src/files` | 列目录、上传、下载、复制、移动、回收站、打包下载 | 文件路径只从路径沙箱取得 |
 | `apps/server/src/routes` | HTTP 路由，组合上面各模块 | 只返回错误码和参数，不返回界面文字 |
-| `apps/server/src/platform` | 与操作系统相关的实现：文件所有者和权限显示、磁盘空间、默认路径 | 目前只有 Linux 实现；其他模块不直接判断 `process.platform` |
+| `apps/server/src/platform` | 与操作系统相关的值：默认配置文件和前端目录、关闭信号、能否监听 Unix socket、启动失败时是否等待回车；Linux（`linux.ts`）和 Windows（`win32.ts`）两份实现，`index.ts` 按 `process.platform` 选出。路径沙箱的 Windows 规则需要的值（`O_NOFOLLOW`、条目名称校验、内部目录名比较）由 WP-022 加入 | 只放值和纯函数，不对用户路径调用 `node:fs`，这类分支留在路径沙箱；其他模块不直接判断 `process.platform` |
 | `apps/web` | React 界面：主题、文件列表、预览、编辑器、语言包 | 只通过 `/api/` 与后端通信；见 [ADR-0003](../decisions/ADR-0003-ui-headless-components-and-editor.md) |
 
 ## 安装布局
@@ -50,6 +50,8 @@ deb 包安装后的位置，见 [ADR-0005](../decisions/ADR-0005-deb-packaging-w
 | `/run/la-manager/` | Unix socket 所在目录，由 systemd 的 `RuntimeDirectory` 创建；socket 对所有用户可读写，反向代理以自己的用户连接 |
 | `/srv/files/` | 默认根目录，首次安装时创建，属主 `la-manager`；卸载和 purge 都不删除 |
 | `/usr/share/doc/la-manager/copyright` | 许可证全文 |
+
+Windows 便携版的 zip 布局和默认路径见 [ADR-0008](../decisions/ADR-0008-windows-portable-build.md) 第 2 节。
 
 ## 约束
 

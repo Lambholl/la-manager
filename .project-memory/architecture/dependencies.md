@@ -1,7 +1,7 @@
 ---
 doc_type: dependencies
 status: active
-updated: 2026-11-28
+updated: 2026-11-29
 tags: [依赖]
 ---
 
@@ -24,6 +24,6 @@ tags: [依赖]
 | markdown-it、DOMPurify | 渲染 Markdown 预览并清洗结果 | markdown-it 为 MIT，DOMPurify 为 MPL-2.0 或 Apache-2.0（按 Apache-2.0 使用）；已安装 | 无 |
 | pdfjs-dist | 在页面里渲染 PDF | Apache-2.0；CMap、标准字体、wasm 和 ICC 数据文件由 `vite.config.ts` 复制到 `/assets/pdfjs-<版本>/`；可选依赖 `@napi-rs/canvas` 只在 Node 里渲染时用，由 `pnpm-workspace.yaml` 的 `ignoredOptionalDependencies` 跳过；已安装 | 无 |
 | `ignore` | 按 `.gitignore` 语法匹配排除规则 | 见 [ADR-0006](../decisions/ADR-0006-file-access-boundary.md)；已安装 | 无 |
-| `@yao-pkg/pkg` | 打包内嵌 Node 的可执行文件 | 开发依赖；见 [ADR-0005](../decisions/ADR-0005-deb-packaging-with-embedded-node.md)。Node 24 的基础二进制约 75 MB，首次打包时从 GitHub 下载并缓存在本机 | 无 |
+| `@yao-pkg/pkg` | 打包内嵌 Node 的可执行文件 | 开发依赖；见 [ADR-0005](../decisions/ADR-0005-deb-packaging-with-embedded-node.md)。目标 `node24-linux-x64` 和 `node24-win-x64`（pkg-fetch 3.6.8 提供 v24.22.3），基础二进制约 75 MB 至 95 MB，每个目标首次打包时从 GitHub 下载并缓存在本机 | 无 |
 | esbuild | 后端打包成单文件 | 开发依赖；已安装 | 无 |
 | TypeScript | 类型检查 | 停在 5.x：typescript-eslint 依赖 TypeScript 的 JavaScript API，7.x（原生实现）不提供 | 无 |

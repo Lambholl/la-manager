@@ -44,6 +44,7 @@ tags: [索引]
 | `decisions/ADR-0005-deb-packaging-with-embedded-node.md` | ADR-0005 以内嵌 Node 的可执行文件打 deb 包 | accepted | 决定, 打包, 发布, deb |
 | `decisions/ADR-0006-file-access-boundary.md` | ADR-0006 文件访问边界：根目录、路径沙箱、符号链接和排除规则 | accepted | 决定, 安全, 文件系统, 符号链接, 排除规则 |
 | `decisions/ADR-0007-permission-matrix-and-file-responses.md` | ADR-0007 权限矩阵、公开只读访问与文件响应 | accepted | 决定, 认证, 安全, 权限矩阵, 公开访问, 下载 |
+| `decisions/ADR-0008-windows-portable-build.md` | ADR-0008 Windows 便携版：zip 分发、平台层与路径沙箱的 Windows 规则 | accepted | 决定, Windows, 打包, 平台层, 安全, 文件系统 |
 | `development/code-map.md` | 代码地图 | active | 代码地图 |
 | `development/implementation-notes.md` | 实现要点 | active | 实现 |
 | `development/known-issues.md` | 已知问题 | active | 已知问题 |

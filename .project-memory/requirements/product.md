@@ -2,8 +2,8 @@
 doc_type: product
 status: active
 id_prefix: REQ
-id_high_water: 18
-updated: 2026-11-28
+id_high_water: 19
+updated: 2026-11-29
 tags: [需求]
 ---
 
@@ -38,6 +38,7 @@ tags: [需求]
 | REQ-012 | 界面语言：中文（简体字）、日语、英语，语言代码 `zh`、`ja`、`en`，不区分地区变体；首次访问按浏览器语言的主标签选择（如 `zh-TW` 选 `zh`），没有匹配时用英语；可以手动切换，选择保存在浏览器本地 | P0 | accepted | 三种语言的文案键齐全（由类型检查保证）；后端错误在三种语言下都显示翻译后的文字 |
 | REQ-013 | 界面风格：Neumorphism，亮色和暗色主题，桌面和手机浏览器都能操作 | P0 | accepted | 正文和控件文字与背景的对比度满足 WCAG AA；键盘操作时焦点可见；常用手机尺寸下所有功能可用 |
 | REQ-014 | 交付：amd64 deb 包，含自带 Node 的可执行文件、前端静态文件、默认配置、systemd 单元；安装时创建系统用户 | P0 | accepted | 见[验收标准](../testing/acceptance.md)的“deb 包”行 |
+| REQ-019 | 交付：Windows x64 便携 zip，含自带 Node 的 `la-manager.exe`、前端静态文件、Windows 默认配置和空的默认根目录；解压后在控制台运行，不需要安装和管理员权限，功能与 Linux 版相同。设计见 [ADR-0008](../decisions/ADR-0008-windows-portable-build.md) | P2 | accepted | 在 Windows 10 及以上解压后，`la-manager.exe passwd` 设置密码、`la-manager.exe` 启动，浏览器访问 `http://127.0.0.1:18756` 能登录并完成浏览、上传、下载、改名、删除；路径沙箱的 Windows 规则有自动化测试 |
 | REQ-015 | 排除规则：配置里用 `.gitignore` 语法登记管理器不读取也不写入的文件和文件夹，规则见 [ADR-0006](../decisions/ADR-0006-file-access-boundary.md)。被排除的内容不出现在列表和搜索结果中，读取类接口按不存在处理，写入目标命中规则时拒绝。复制和打包下载静默跳过被排除的内容；删除含被排除内容的文件夹时拒绝；同一文件系统内的移动允许，跨文件系统的移动拒绝 | P0 | accepted | 列目录、搜索、下载、预览、编辑、上传、新建都无法读取或写入被排除的路径，包括经由符号链接到达的情况 |
 | REQ-016 | 批量下载链接（私有根目录）：多选文件或文件夹后生成下载链接列表（每行一个 URL，文件夹展开为其中的文件，跳过被排除的内容），复制后交给 aria2 等下载器；链接自带签名和有效期，下载器不需要登录 cookie。有效期默认 24 小时，可在配置中修改；修改密码或在账户菜单执行“作废全部下载链接”时全部失效。设计见 [ADR-0007](../decisions/ADR-0007-permission-matrix-and-file-responses.md) | P1 | accepted | 链接只能下载生成时指定的那个文件，支持 Range；过期、签名不符或已作废时返回 403 |
 | REQ-017 | 公开只读访问：配置里按根目录设置是否公开，默认不公开；各身份能做的操作由权限矩阵决定，见 [ADR-0007](../decisions/ADR-0007-permission-matrix-and-file-responses.md)。未登录的访客可以浏览、预览、下载公开根目录里的单个文件，并复制固定直链；搜索和打包下载默认对访客关闭，配置开关可以放开，放开时按 IP 限制频率。写操作全部需要登录。没有任何公开根目录时，未登录访问直接显示登录页；有公开根目录时，访客看到公开根目录列表和登录入口 | P1 | accepted | 访客请求私有根目录或被排除的路径时返回与不存在相同的 404；访客对任何写接口都得到 401；公开响应默认带 `X-Robots-Tag: noindex`；直链可直接被 wget、aria2 下载并续传 |
