@@ -13,4 +13,3 @@ tags: [工作包]
 
 | ID | 工作包 | 内容与完成标准 | 依赖 | 状态 |
 | --- | --- | --- | --- | --- |
-| WP-023 | Windows zip 发布 | `packaging/windows/config.toml`、`scripts/build-windows-zip.mjs`、`pnpm build:windows`，发布工作流同时产出 zip；README 增加 Windows 安装、升级、服务注册要点，`docs/development.md` 增加构建命令 | 无 | planned |

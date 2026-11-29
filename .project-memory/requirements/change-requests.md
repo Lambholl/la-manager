@@ -13,4 +13,4 @@ tags: [变更]
 
 | ID | 变更 | 原因 | 影响 | 状态 |
 | --- | --- | --- | --- | --- |
-| CR-001 | 增加 Windows x64 便携版（zip），参照 nginx、PHP 的 Windows 版定位；方案见 [ADR-0008](../decisions/ADR-0008-windows-portable-build.md) | 范围里 Windows 原为“本期不做” | 范围、约束、REQ-019、架构总览、ADR-0005、ADR-0006 已同步；平台层、`-c` 参数和路径沙箱的 Windows 规则已实现；zip 发布未完成，见 WP-023 | accepted |
+| CR-001 | 增加 Windows x64 便携版（zip）；方案见 [ADR-0008](../decisions/ADR-0008-windows-portable-build.md) | 让个人电脑和局域网里的 Windows 机器也能运行 | 范围、约束、REQ-019、架构总览、ADR-0005、ADR-0006 已包含 Windows 版；`pnpm build:windows` 产出 zip，发布工作流同时上传 deb 和 zip；还没有经发布工作流实际发布过 | accepted |

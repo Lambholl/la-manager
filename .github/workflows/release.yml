@@ -1,4 +1,4 @@
-# 推送 vX.Y.Z tag 时构建 amd64 deb 包，创建草稿 Release，由维护者补发布说明后发布。
+# 推送 vX.Y.Z tag 时构建 amd64 deb 包和 Windows x64 zip，创建草稿 Release，由维护者补发布说明后发布。
 name: Release
 
 on:
@@ -47,11 +47,17 @@ jobs:
       - run: LA_MANAGER_VERSION="${TAG#v}" pnpm build:deb
         env:
           TAG: ${{ github.ref_name }}
+      # Windows 版在这里交叉打包，不需要 Windows 运行器。
+      - run: LA_MANAGER_VERSION="${TAG#v}" pnpm build:windows
+        env:
+          TAG: ${{ github.ref_name }}
 
+      # --generate-notes 让说明里带上与上一个 Release 比较的 Full Changelog 链接，合并过的 PR 也会列出。
       - name: Create draft release
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ github.ref_name }}
         run: |
           gh release create "$TAG" release/la-manager-*-linux-amd64.deb \
-            --repo "$GITHUB_REPOSITORY" --draft --verify-tag --title "$TAG" --notes ""
+            release/la-manager-*-windows-x64.zip \
+            --repo "$GITHUB_REPOSITORY" --draft --verify-tag --title "$TAG" --generate-notes

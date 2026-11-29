@@ -1,7 +1,7 @@
 ---
 doc_type: acceptance
 status: active
-updated: 2026-11-27
+updated: 2026-11-29
 tags: [验收]
 ---
 
@@ -15,4 +15,5 @@ tags: [验收]
 | 大文件 | 上传、下载、打包下载 2 GB 以上的文件时，服务进程常驻内存不随文件大小增长 | 本地运行，观察进程内存 | planned |
 | 界面 | 桌面浏览器和常用手机尺寸下，REQ-001 至 REQ-007 的操作都能完成；亮色、暗色两种主题和三种语言逐一检查 | 实际运行、截图 | planned |
 | deb 包 | 在干净的 Debian 12、13 上：安装后服务已启用、未启动，设置密码后启动服务并能登录；升级后修改过的配置保留；`remove` 后服务停止、配置保留；`purge` 后配置、数据目录和系统用户都被清除 | 以 systemd 为 1 号进程的 Debian 12、13 docker 容器中手动执行；容器里先删掉镜像自带的 `/usr/sbin/policy-rc.d`，否则维护脚本启停不了服务 | passed |
+| Windows zip | 解压后运行 `passwd` 和 `la-manager.exe`，从其他目录启动也读取同目录的 `config.toml` 和 `web\`，首次启动创建 `data\`；登录、列目录、新建文件夹正常；不合法名称显示列出禁用字符的提示 | 用 `Expand-Archive` 解压后手动执行，`passwd` 从管道读入密码。改名、下载、移入回收站在同一种 exe 上测过（ADR-0008 第 7 节）。在命令提示符中交互输入密码、SmartScreen 提示还没测 | passed |
 | 下载器兼容 | 用 wget 和 aria2（多连接）下载直链，中断后续传，得到的文件名和内容都与原文件一致，含中文和日文文件名 | 本地运行，经反向代理访问 | planned |

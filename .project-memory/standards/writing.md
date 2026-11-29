@@ -33,4 +33,5 @@ tags: [写作规范]
 | `docs/` 只放开发指南。设计、计划、工作包、验收记录和接口细节写进 `.project-memory/`；工具或技能生成的设计稿和计划不长期留在 `docs/`，结论并入记忆后删除 | `docs/` 里的内部文档不受记忆维护规则约束，容易和实现对不上 | `docs/` |
 | 各应用目录不写 README；模块职责和边界写在 `architecture/` | 避免和记忆重复 | `apps/` |
 | 根 README 只写用户看得到的效果和安装配置，开发内容只放一行链接到 `docs/development.md` | 读者是部署和使用的人 | `README.md` |
+| README 不给某个平台单开一节，也不写解压、启动这类通用操作步骤和部署建议；平台之间的差异写进配置说明对应键的说明或常见问题 | 读者会用这类工具，逐步教程和建议只增加篇幅 | `README.md`、`README.zh-CN.md` |
 | 除 `dev-writing` 限定的临时编号外，需求、问题、风险等其他记忆编号（`REQ-xxx`、`Q-xxx`、`R-xxx` 等）也不写进 `docs/` 和 README | 编号只在记忆里有定义，`docs/` 和 README 的读者查不到 | `docs/`、`README.md` |

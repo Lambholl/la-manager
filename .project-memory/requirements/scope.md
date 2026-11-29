@@ -31,7 +31,7 @@ tags: [范围]
 | 多用户和权限分级 | 只有一名用户；账号存储方式留了扩展余地，见 [ADR-0004](../decisions/ADR-0004-single-user-auth-without-database.md) |
 | 管理系统文件、以 root 运行 | 服务以专用系统用户运行，只访问根目录 |
 | Android | 系统相关代码集中在 `apps/server/src/platform/`，以后扩展时只加实现 |
-| Windows 安装程序、内置服务注册、arm64、代码签名 | Windows 版按 nginx、PHP 的 Windows 版定位只发 zip，完整清单见 [ADR-0008](../decisions/ADR-0008-windows-portable-build.md) 第 8 节 |
+| Windows 安装程序、内置服务注册、arm64、代码签名 | Windows 版只发便携 zip，完整清单见 [ADR-0008](../decisions/ADR-0008-windows-portable-build.md) 第 8 节 |
 | arm64 和其他架构的 deb | 当前只有 amd64 服务器 |
 | rpm、AppImage 等其他包格式 | 目标系统是 Debian 系 |
 | 解压 zip、tar、tar.gz（REQ-005） | 以后要做时另提变更，条目越界检查和总量上限按 [ADR-0006](../decisions/ADR-0006-file-access-boundary.md) 第 5 条 |

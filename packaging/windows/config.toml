@@ -1,0 +1,38 @@
+exclude = [".git/", "$RECYCLE.BIN/", "System Volume Information/", "desktop.ini", "Thumbs.db"]
+
+allowSymlinkOutsideRoot = false
+
+[server]
+listen = "127.0.0.1:18756"
+trustedProxies = ["127.0.0.1", "::1"]
+# publicUrl = "https://files.example.com"
+dataDir = 'data'
+allowHttpLogin = true
+
+[auth]
+username = "admin"
+passwordHash = ""
+
+[trash]
+isEnabled = true
+
+[visitor]
+allowSearch = false
+allowArchive = false
+allowIndexing = false
+
+[downloadLinks]
+ttlHours = 24
+
+[editor]
+maxFileSizeMiB = 5
+
+[upload]
+# maxFileSizeMiB = 10240
+chunkSizeMiB = 8
+
+[[roots]]
+name = "files"
+path = 'files'
+isPublic = false
+exclude = []

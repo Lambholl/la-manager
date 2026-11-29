@@ -1,6 +1,6 @@
 # 开发指南
 
-本文档面向参与 λ-manager 开发、构建与发布的开发者。应用使用说明见 [README](../README.zh-CN.md)（[英文版](../README.md)），架构设计、接口约定与当前状态见[项目记忆](../.project-memory/INDEX.md)。以下命令均在仓库根目录执行。
+本文档面向参与 λ-manager 开发、构建与发布的开发者。应用使用说明见 [README](../README.md)，架构设计、接口约定与当前状态见[项目记忆](../.project-memory/INDEX.md)。以下命令均在仓库根目录执行。
 
 ## 目录
 
@@ -16,10 +16,11 @@
   - [环境变量](#环境变量)
   - [命令行子命令](#命令行子命令)
   - [配置文件与数据目录](#配置文件与数据目录)
-- [构建与 deb 打包](#构建与-deb-打包)
+- [构建与打包](#构建与打包)
   - [构建产物与可执行文件](#构建产物与可执行文件)
   - [deb 包结构与安装布局](#deb-包结构与安装布局)
   - [安装、升级与卸载行为](#安装升级与卸载行为)
+  - [Windows zip 结构](#windows-zip-结构)
 - [CI 与发布流程](#ci-与发布流程)
   - [日常 CI](#日常-ci)
   - [版本号与发布步骤](#版本号与发布步骤)
@@ -68,6 +69,7 @@ pnpm dev
 | 构建与打包 | `pnpm build:executable` | 构建后端内嵌 Node 24 的 `linux-x64` 可执行文件 |
 | 构建与打包 | `pnpm build:executable:win` | 构建后端内嵌 Node 24 的 `win-x64` 可执行文件 |
 | 构建与打包 | `pnpm build:deb` | 依次构建前后端和可执行文件，生成 amd64 deb 安装包 |
+| 构建与打包 | `pnpm build:windows` | 依次构建前后端和 `win-x64` 可执行文件，生成 Windows x64 便携 zip |
 
 可用 `pnpm --filter @la-manager/<包名> <脚本>`（如 `server`、`web`、`shared`）单独运行某个工作区包的 `typecheck`、`test` 或 `build`。`pnpm check` 不包含 `pnpm test`。
 
@@ -79,7 +81,8 @@ pnpm dev
 | `apps/server` | Fastify 后端服务、`passwd` 子命令、路径沙箱、可执行文件打包脚本与后端测试 |
 | `apps/web` | React 单页应用、主题样式、三语语言包、预览与编辑器、组件展示页 `showcase.html` |
 | `packaging/deb` | systemd 单元文件 `la-manager.service` 与 deb 维护脚本（`postinst`、`prerm`、`postrm`） |
-| `scripts` | 开发启动、演示数据生成、deb 打包与仓库检查脚本 |
+| `packaging/windows` | Windows zip 自带的 `config.toml` |
+| `scripts` | 开发启动、演示数据生成、deb 和 Windows zip 打包与仓库检查脚本 |
 | `.github/workflows` | CI 与发布工作流 |
 | `.project-memory` | 需求、架构、决定、代码地图、验收标准与测试记录 |
 
@@ -120,7 +123,7 @@ pnpm dev
 | `LA_MANAGER_CONFIG` | Linux：`/etc/la-manager/config.toml`；Windows：可执行文件所在目录的 `config.toml` | 配置文件路径，命令行参数 `-c` 优先于它；`pnpm dev` 与 `pnpm dev:passwd` 设为 `dev.local/config.toml` |
 | `LA_MANAGER_WEB_DIR` | Linux：`/usr/lib/la-manager/web`；Windows：可执行文件所在目录的 `web\` | 前端静态资源目录；`pnpm dev` 设为 `apps/web/dist`；若目录中无 `index.html`，后端只提供接口、文件链接与 `/robots.txt` |
 | `LA_MANAGER_DEV_API` | `http://127.0.0.1:8080` | Vite 开发服务器代理后端接口与文件链接的目标地址 |
-| `LA_MANAGER_VERSION` | `0.0.0` | `pnpm build:deb` 写入包元数据与文件名的版本号，格式须为 `X.Y.Z` |
+| `LA_MANAGER_VERSION` | `0.0.0` | `pnpm build:deb` 写入包元数据与文件名、`pnpm build:windows` 写入 zip 文件名和顶层目录名的版本号，格式须为 `X.Y.Z` |
 | `LC_ALL` / `LC_MESSAGES` / `LANG` | 回退英语 | 控制 `passwd` 子命令输出语言与 deb 首次安装提示语言（支持 `zh`、`ja`，其余回退 `en`；`postinst` 在三者均为空时再读取 `/etc/default/locale`） |
 
 ### 命令行子命令
@@ -138,7 +141,7 @@ pnpm dev
 - `server.dataDir` 存放自动生成的 32 字节密钥文件 `session.key` 与 `download-link.key`。在界面触发“作废全部下载链接”会重新生成 `download-link.key`；删除 `session.key` 会在下次启动时重建并使现有会话失效。
 - `server.listen` 使用 `unix:/绝对路径` 时，后端以 `0666` 权限创建套接字，供运行反向代理的系统用户直接连接。Windows 上只能监听 TCP 地址，写 `unix:` 时配置校验失败。
 
-## 构建与 deb 打包
+## 构建与打包
 
 ### 构建产物与可执行文件
 
@@ -148,6 +151,7 @@ pnpm dev
 | `pnpm build:executable` | `apps/server/out/la-manager` | 先构建 `la-manager.mjs`，再用 `@yao-pkg/pkg` 打成内嵌 Node 24 的 `linux-x64` 可执行文件 |
 | `pnpm build:executable:win` | `apps/server/out/la-manager.exe` | 同上，目标为 `win-x64`；默认读取可执行文件所在目录的 `config.toml` 和 `web\` |
 | `pnpm build:deb` | `release/la-manager-<版本>-linux-amd64.deb` | 先构建前后端与可执行文件，再由 [scripts/build-deb.mjs](../scripts/build-deb.mjs) 通过 `dpkg-deb` 打包 |
+| `pnpm build:windows` | `release/la-manager-<版本>-windows-x64.zip` | 先构建前后端与 `la-manager.exe`，再由 [scripts/build-windows-zip.mjs](../scripts/build-windows-zip.mjs) 压缩；只用 Node 自带的 `zlib`，Linux、Windows 上都能打包 |
 
 单独运行构建产物时示例：
 
@@ -191,15 +195,29 @@ systemd 单元 [la-manager.service](../packaging/deb/la-manager.service) 以系�
 
 在基于 Debian 12 / 13 的 Docker 容器中以 systemd（PID 1）做 deb 包安装验收时，基础镜像自带的 `/usr/sbin/policy-rc.d` 会拦截维护脚本中的服务启停操作，验收前需先删除该文件。
 
+### Windows zip 结构
+
+zip 里只有一个顶层目录 `la-manager-<版本>\`，解压后即可运行，布局和默认路径见 [ADR-0008](../.project-memory/decisions/ADR-0008-windows-portable-build.md) 第 2 节：
+
+| 路径 | 内容 |
+| --- | --- |
+| `la-manager.exe` | 内嵌 Node 24 的可执行文件，默认读取同目录的 `config.toml` 和 `web\` |
+| `web\` | 前端构建产物 |
+| `config.toml` | 来自 [packaging/windows/config.toml](../packaging/windows/config.toml)：监听 `127.0.0.1:18756`，`dataDir` 和根目录用相对路径 `data`、`files`，开启 `allowHttpLogin`，另外排除 Windows 的系统文件 |
+| `files\` | 默认根目录，空文件夹 |
+| `LICENSE.txt` | `LICENSE` 全文 |
+
+`data\` 在首次启动时创建，不在 zip 里。修改配置结构时，`config.example.toml` 和 `packaging/windows/config.toml` 要一起改。
+
 ## CI 与发布流程
 
 ### 日常 CI
 
-[ci.yml](../.github/workflows/ci.yml) 在任意分支推送与 PR 时运行于 `ubuntu-22.04`（Node 24、`pnpm install --frozen-lockfile`），依次执行 `pnpm check` 和 `pnpm test`，不保留构建产物。
+[ci.yml](../.github/workflows/ci.yml) 在任意分支推送与 PR 时运行（Node 24、`pnpm install --frozen-lockfile`），不保留构建产物：`ubuntu-22.04` 上依次执行 `pnpm check` 和 `pnpm test`，`windows-latest` 上执行 `pnpm test`，只适用于 Windows 的路径沙箱用例在这里运行。
 
 ### 版本号与发布步骤
 
-- **版本约定**：各 `package.json` 中的 `version` 固定为 `0.0.0`，deb 包版本号取自 Git tag `vX.Y.Z`（去掉前缀 `v`）；本地不设 `LA_MANAGER_VERSION` 时产出 `0.0.0` 版本包。
+- **版本约定**：各 `package.json` 中的 `version` 固定为 `0.0.0`，deb 包和 zip 的版本号取自 Git tag `vX.Y.Z`（去掉前缀 `v`）；本地不设 `LA_MANAGER_VERSION` 时产出 `0.0.0` 版本。
 - **发布分支**：仅从 `master` 分支发布，补丁版本也在 `master` 修复后打 tag，不单独维护发布分支。
 - **第三方 Action**：工作流中的第三方 Action 固定到完整 commit SHA 并附版本注释；升级时须同步修改两个工作流文件。
 
@@ -213,7 +231,7 @@ systemd 单元 [la-manager.service](../packaging/deb/la-manager.service) 以系�
    git push --atomic origin master v<版本号>
    ```
 
-3. 推送 `vX.Y.Z` tag 触发 [release.yml](../.github/workflows/release.yml)：先复用 `ci.yml` 跑检查与测试，校验提交在 `origin/master` 上后在 `ubuntu-22.04` 构建 `release/la-manager-<版本号>-linux-amd64.deb`，并创建**草稿 GitHub Release**。
+3. 推送 `vX.Y.Z` tag 触发 [release.yml](../.github/workflows/release.yml)：先复用 `ci.yml` 跑检查与测试，校验提交在 `origin/master` 上后在 `ubuntu-22.04` 构建 `release/la-manager-<版本号>-linux-amd64.deb` 和交叉打包的 `release/la-manager-<版本号>-windows-x64.zip`，并创建**草稿 GitHub Release**。草稿的说明由 GitHub 自动生成，带有与上一个 Release 比较的 Full Changelog 链接。
 4. 在草稿 Release 页面补充发布说明后正式发布。
 
 ## 代码检查与依赖管理

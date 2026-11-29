@@ -6,7 +6,7 @@
   <img alt="λ-manager" src="assets/logo-light.webp" height="128" />
 </picture>
 
-Single-user web file manager for Linux servers
+Single-user web file manager for Linux servers, with a portable Windows build
 
 [![Release](https://img.shields.io/github/v/release/Lambholl/la-manager?style=flat-square&label=release)](https://github.com/Lambholl/la-manager/releases/latest)
 [![Downloads](https://img.shields.io/github/downloads/Lambholl/la-manager/total?style=flat-square&logo=github)](https://github.com/Lambholl/la-manager/releases)
@@ -18,6 +18,12 @@ English | [简体中文](README.zh-CN.md)
 
 </div>
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/screenshot-dark.webp" />
+  <source media="(prefers-color-scheme: light)" srcset="assets/screenshot-light.webp" />
+  <img alt="λ-manager file list" src="assets/screenshot-light.webp" />
+</picture>
+
 ## Features
 
 - **Multi-directory management**: Browse, search, move, copy, rename, and delete files across one or more configured directories, with a trash bin for recovery.
@@ -28,11 +34,12 @@ English | [简体中文](README.zh-CN.md)
 
 ## Download
 
-Download `la-manager-<version>-linux-amd64.deb` from [GitHub Releases](https://github.com/Lambholl/la-manager/releases/latest).
+Download from [GitHub Releases](https://github.com/Lambholl/la-manager/releases/latest).
 
-| Architecture | Requirement | Package |
+| System | Requirement | Package |
 | --- | --- | --- |
-| `amd64` | `libc6 >= 2.28` (Debian 12+, Ubuntu 22.04+) | `la-manager-<version>-linux-amd64.deb` |
+| Linux `amd64` | `libc6 >= 2.28` (Debian 12+, Ubuntu 22.04+) | `la-manager-<version>-linux-amd64.deb` |
+| Windows x64 | Windows 10 or Windows Server 2016 and later | `la-manager-<version>-windows-x64.zip` |
 
 ## Quick Start
 
@@ -69,15 +76,17 @@ Download `la-manager-<version>-linux-amd64.deb` from [GitHub Releases](https://g
 
 ## Configuration
 
-Reads `/etc/la-manager/config.toml` (`0640`, `root:la-manager`). To use another file, pass `-c <path>` (also works with `passwd`, e.g. `la-manager -c ./config.toml passwd`) or set `LA_MANAGER_CONFIG`; `-c` takes precedence. Relative paths in `server.dataDir` and `[[roots]].path` are resolved from the config file's directory. Restart `la-manager` after edits. Template: [config.example.toml](config.example.toml).
+- Default config file: `/etc/la-manager/config.toml` on Linux, `config.toml` next to `la-manager.exe` on Windows. Use `-c <path>` or `LA_MANAGER_CONFIG` for another file; `-c` wins.
+- Relative paths are resolved from the config file's directory.
+- Restart after edits. Template: [config.example.toml](config.example.toml).
 
 ### Top-level & `[server]`
 
 | Key | Default | Format / Behavior |
 | --- | --- | --- |
 | `allowSymlinkOutsideRoot` | `false` | Checks resolved `realpath`; set `true` to follow symlink targets outside their root |
-| `exclude` | `[]` | `.gitignore` patterns; enforced on listing, search, `.zip` archives, uploads, and downloads (`.git/` in example) |
-| `server.listen` | required | `unix:/abs/path`, `host:port`, or `[IPv6]:port`. Unix sockets are created mode `0666` |
+| `exclude` | `[]` | `.gitignore` patterns; exclude certain dirs or files (e.g. `.git/`) |
+| `server.listen` | required | `unix:/abs/path`, `host:port`, or `[IPv6]:port`. Unix sockets are created mode `0666`; Windows supports TCP only |
 | `server.trustedProxies` | `[]` | IP or CIDR (`addr/prefix`); required to trust `X-Forwarded-For` and `X-Forwarded-Proto` (`["127.0.0.1", "::1"]` in example). Unix socket peers are always trusted |
 | `server.publicUrl` | unset | Valid URL (`https://files.example.com`); overrides `Host` / `X-Forwarded-Proto` when generating `/dl/...` links |
 | `server.dataDir` | required | Directory storing auto-generated `session.key` and `download-link.key` (`/var/lib/la-manager` in example) |
@@ -105,7 +114,7 @@ At least one entry is required.
 | Key | Default | Format / Behavior |
 | --- | --- | --- |
 | `name` | required | Unique string matching `^[A-Za-z0-9][A-Za-z0-9._-]*$` (used in `/browse/<name>` and `/f/<name>/...`) |
-| `path` | required | Directory path |
+| `path` | required | Directory path. Windows pattern: `'D:\share'` |
 | `isPublic` | `false` | Enables unauthenticated read-only access and direct links (`/f/<name>/<path>`) |
 | `exclude` | `[]` | `.gitignore` patterns merged with top-level `exclude` |
 
@@ -167,6 +176,9 @@ Pass `Host $http_host` and `X-Forwarded-Proto $scheme` from an IP in `server.tru
 
 **Login redirects back to `/login`**  
 `allowHttpLogin = false` sets `Secure` on session cookies. Serve over HTTPS with `X-Forwarded-Proto: https`, or set `allowHttpLogin = true` for plain-HTTP LAN deployment.
+
+**Windows: the server exits right after start with a listen error**  
+Another program is using port, or Windows has reserved it (check with `netsh interface ipv4 show excludedportrange protocol=tcp`). Change the port in `server.listen`.
 
 ## Development
 

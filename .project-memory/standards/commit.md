@@ -21,7 +21,7 @@ tags: [提交规范]
 | 提交信息语言 | 中文；`type` 用英文 |
 | scope 列表 | 中文模块名，可以省略，如 `服务端`、`界面`、`文件`、`认证`、`编辑器`、`国际化`、`打包`、`发布`、`记忆` |
 | 分支命名 | 主分支 `master`；其他分支用简短英文 kebab-case，如 `fix/range-download` |
-| 发布方式 | 在 `master` 的提交上打 `vX.Y.Z` tag，deb 的版本取自 tag，推送后由 GitHub Actions 构建 deb 并创建草稿 Release，维护者补发布说明后发布，见 [ADR-0005](../decisions/ADR-0005-deb-packaging-with-embedded-node.md) |
+| 发布方式 | 在 `master` 的提交上打 `vX.Y.Z` tag，deb 的版本取自 tag，推送后由 GitHub Actions 构建 deb 和 Windows zip，创建带 Full Changelog 链接的草稿 Release，维护者补发布说明后发布，见 [ADR-0005](../decisions/ADR-0005-deb-packaging-with-embedded-node.md) |
 
 ## 差异
 

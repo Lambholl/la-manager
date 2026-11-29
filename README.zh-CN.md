@@ -6,7 +6,7 @@
   <img alt="λ-manager" src="assets/logo-light.webp" height="128" />
 </picture>
 
-面向 Linux 服务器的 Web 文件管理器
+面向 Linux 服务器的 Web 文件管理器，另有 Windows 便携版
 
 [![Release](https://img.shields.io/github/v/release/Lambholl/la-manager?style=flat-square&label=release)](https://github.com/Lambholl/la-manager/releases/latest)
 [![Downloads](https://img.shields.io/github/downloads/Lambholl/la-manager/total?style=flat-square&logo=github)](https://github.com/Lambholl/la-manager/releases)
@@ -18,6 +18,12 @@
 
 </div>
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/screenshot-dark.webp" />
+  <source media="(prefers-color-scheme: light)" srcset="assets/screenshot-light.webp" />
+  <img alt="λ-manager 文件列表" src="assets/screenshot-light.webp" />
+</picture>
+
 ## 功能
 
 - **多目录文件管理**：在一个或多个服务器目录间浏览、搜索、移动、复制、重命名和删除文件，支持通过回收站还原误删内容。
@@ -28,11 +34,12 @@
 
 ## 下载
 
-前往 [GitHub Releases](https://github.com/Lambholl/la-manager/releases/latest) 下载 `la-manager-<version>-linux-amd64.deb`。
+前往 [GitHub Releases](https://github.com/Lambholl/la-manager/releases/latest) 下载。
 
-| 架构 | 运行要求 | 安装包 |
+| 系统 | 运行要求 | 安装包 |
 | --- | --- | --- |
-| `amd64` | `libc6 >= 2.28`（Debian 12+、Ubuntu 22.04+） | `la-manager-<version>-linux-amd64.deb` |
+| Linux `amd64` | `libc6 >= 2.28`（Debian 12+、Ubuntu 22.04+） | `la-manager-<version>-linux-amd64.deb` |
+| Windows x64 | Windows 10、Windows Server 2016 及以上 | `la-manager-<version>-windows-x64.zip` |
 
 ## 快速上手
 
@@ -69,15 +76,17 @@
 
 ## 配置说明
 
-默认读取 `/etc/la-manager/config.toml`（`0640`，`root:la-manager`）。要使用其他配置文件，可以加参数 `-c <路径>`（`passwd` 同样适用，如 `la-manager -c ./config.toml passwd`），或设置环境变量 `LA_MANAGER_CONFIG`；两者都有时以 `-c` 为准。`server.dataDir` 和 `[[roots]].path` 写相对路径时，从配置文件所在目录算起。修改后需重启 `la-manager`。完整模板见 [config.example.toml](config.example.toml)。
+- 默认配置文件：Linux 为 `/etc/la-manager/config.toml`，Windows 为 `la-manager.exe` 旁的 `config.toml`。用 `-c <路径>` 或 `LA_MANAGER_CONFIG` 指定其他文件，`-c` 优先。
+- 相对路径从配置文件所在目录算起。
+- 修改后重启生效。模板见 [config.example.toml](config.example.toml)。
 
 ### 顶层配置与 `[server]`
 
 | 配置项 | 默认值 | 格式与说明 |
 | --- | --- | --- |
 | `allowSymlinkOutsideRoot` | `false` | 检查解析后的 `realpath`，设为 `true` 时允许跟随指向根目录外的符号链接 |
-| `exclude` | `[]` | `.gitignore` 规则，对列目录、搜索、打包、上传和下载生效（示例配置为 `[".git/"]`） |
-| `server.listen` | 必填 | `unix:/绝对路径`、`主机:端口` 或 `[IPv6]:端口`。Unix 套接字会以 `0666` 权限创建 |
+| `exclude` | `[]` | `.gitignore` 格式，排除指定目录或文件（例如 `[".git/"]`） |
+| `server.listen` | 必填 | `unix:/绝对路径`、`主机:端口` 或 `[IPv6]:端口`。Unix 套接字会以 `0666` 权限创建；Windows 上只支持 TCP |
 | `server.trustedProxies` | `[]` | IP 或 CIDR（`地址/前缀`），仅可信来源会读取 `X-Forwarded-For` 与 `X-Forwarded-Proto`（示例为 `["127.0.0.1", "::1"]`）；Unix 套接字始终受信任 |
 | `server.publicUrl` | 未设置 | 完整 URL（`https://files.example.com`），用于覆盖自动推导的 `/dl/...` 下载链接前缀 |
 | `server.dataDir` | 必填 | 目录，存放自动生成的 `session.key` 与 `download-link.key`（示例为 `/var/lib/la-manager`） |
@@ -105,7 +114,7 @@
 | 配置项 | 默认值 | 格式与说明 |
 | --- | --- | --- |
 | `name` | 必填 | 唯一名称，匹配 `^[A-Za-z0-9][A-Za-z0-9._-]*$`（用于 `/browse/<name>` 与 `/f/<name>/...`） |
-| `path` | 必填 | 目录路径 |
+| `path` | 必填 | 目录路径。Windows 格式：`'D:\share'` |
 | `isPublic` | `false` | 允许未登录访客只读访问并启用 `/f/<name>/<路径>` 直链 |
 | `exclude` | `[]` | 当前根目录的 `.gitignore` 排除规则（与顶层 `exclude` 合并生效） |
 
@@ -167,6 +176,9 @@ server {
 
 **登录后跳回 `/login`**  
 `allowHttpLogin = false` 时 Cookie 带 `Secure` 属性。请通过 HTTPS 访问并传递 `X-Forwarded-Proto: https`，或在本地局域网部署时将 `allowHttpLogin` 设为 `true`。
+
+**Windows 上启动后立即退出，提示无法监听**  
+端口被其他程序占用，或被 Windows 保留（用 `netsh interface ipv4 show excludedportrange protocol=tcp` 查看）。修改 `server.listen` 中的端口。
 
 ## 开发
 

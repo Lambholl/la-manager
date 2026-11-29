@@ -1,7 +1,7 @@
 ---
 doc_type: implementation-notes
 status: active
-updated: 2026-11-28
+updated: 2026-11-29
 tags: [实现]
 ---
 
@@ -78,6 +78,6 @@ tags: [实现]
 | pdf.js 的数据文件 | `getDocument` 的 `cMapUrl`、`standardFontDataUrl`、`wasmUrl`、`iccUrl` 指向 `/assets/pdfjs-<版本>/`，由 `vite.config.ts` 的插件提供 | 没有 CMap 时用预定义 CMap 的中日韩 PDF 显示不出文字；后端只提供 `/assets/` 下的前端文件，路径带版本号才能长期缓存 | `apps/web/vite.config.ts`、`apps/web/src/preview/PdfViewer.tsx` |
 | 悬停提示的层级 | `IconButton` 的提示定位层 `z-index` 高于对话框和预览 | 提示挂在 `body` 末尾，`z-index` 为 auto 时被 `z-index: 31` 的预览盖住 | `apps/web/src/components/Tooltip.module.css` |
 | 编辑器的查找替换栏 | `search()` 的 `createPanel` 只返回一个空元素，`TextEditor` 用 `createPortal` 把 `SearchPanel` 渲染进去；面板的 `update` 在文档、选区或查询变化时把最新状态交给 React。输入框的按键先交给 `runScopeHandlers(view, event, 'search-panel')`，查找框带 `main-field` 属性；查找按字面进行（`literal: true`）。预览顶栏在编辑器可见时显示查找按钮，经 `TextEditorHandle.openSearch` 打开查找栏，手机没有快捷键时从这里打开，替换从查找栏左侧的展开按钮打开 | CodeMirror 自带的查找栏是原生复选框和按钮，样式改不成 Neumorphism；Esc 关闭和查找栏已打开时 Ctrl+F 重新聚焦都依赖这两个约定 | `apps/web/src/preview/TextEditor.tsx`、`apps/web/src/preview/SearchPanel.tsx` |
-| 文件的下载按钮 | 列表和网格里的文件在鼠标悬停或键盘聚焦（`:has(:focus-visible)`）时显示下载按钮，平时透明；列表里按钮浮在名称列右端，不占名称的宽度；`(hover: none)` 的触屏设备不显示，仍用长按菜单下载。网格的复选框同样按 `:focus-visible` 显示 | 下载原来只能从右键菜单进入，比点一下打开预览多一步；每项常驻按钮太杂。触屏没有悬停，透明按钮会被误点。关闭预览后焦点回到被点的名称按钮，按 `:focus-within` 判断时按钮会一直显示 | `apps/web/src/files/FileList.tsx`、`apps/web/src/files/FileGrid.tsx` |
+| 文件的下载按钮 | 列表和网格里的文件在鼠标悬停或键盘聚焦（`:has(:focus-visible)`）时显示下载按钮，平时透明；列表里按钮浮在名称列右端，不占名称的宽度；`(hover: none)` 的触屏设备不显示，仍用长按菜单下载。网格的复选框同样按 `:focus-visible` 显示 | 只放在右键菜单里时，下载比点一下打开预览多一步；每项常驻按钮太杂。触屏没有悬停，透明按钮会被误点。关闭预览后焦点回到被点的名称按钮，按 `:focus-within` 判断时按钮会一直显示 | `apps/web/src/files/FileList.tsx`、`apps/web/src/files/FileGrid.tsx` |
 | 编辑器的换行符和 BOM | `TextEditor` 打开时按出现次数多的一种定换行符（LF 或 CRLF），记下开头有没有 BOM；BOM 不放进编辑器，`onChange` 交出的内容按这两项换回。状态栏可以切换换行符和是否带 BOM，切换后内容视为已修改 | CodeMirror 读入时认三种换行，取出时默认一律用 LF，不换回的话保存会把 CRLF 文件整个改成 LF；BOM 留在编辑器里会显示成特殊字符、算进列号。混用两种换行的文件保存后统一成多的一种 | `apps/web/src/preview/TextEditor.tsx` |
 | 菜单的层级 | `Menu.module.css` 的定位层 `z-index` 为 35，高于对话框和预览（31），低于提示消息（40） | 菜单会从对话框和全屏预览里打开，层级低时弹在它们下面，看不见也点不到 | `apps/web/src/components/Menu.module.css` |
